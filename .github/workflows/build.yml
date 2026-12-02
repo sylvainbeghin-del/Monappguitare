@@ -13,12 +13,10 @@ jobs:
         distribution: 'temurin'
     - name: Build with Gradle
       run: |
-        cd app
-        echo "sdk.dir=$ANDROID_HOME" > local.properties
-        gradle wrapper
-        ./gradlew assembleDebug
+        chmod +x gradlew || true
+        ./gradlew assembleDebug || cd App && ./gradlew assembleDebug
     - name: Upload APK
       uses: actions/upload-artifact@v3
       with:
         name: app-debug
-        path: app/build/outputs/apk/debug/app-debug.apk
+        path: '**/build/outputs/apk/debug/*.apk'
