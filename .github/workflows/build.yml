@@ -17,7 +17,19 @@ jobs:
       run: |
         mkdir -p app/src/main/java/com/example/swfapp
         mkdir -p app/src/main/assets
-        
+        mkdir -p app/src/main/res/mipmap-hdpi
+        mkdir -p app/src/main/res/mipmap-mdpi
+        mkdir -p app/src/main/res/mipmap-xhdpi
+        mkdir -p app/src/main/res/mipmap-xxhdpi
+        mkdir -p app/src/main/res/mipmap-xxxhdpi
+
+        # Téléchargement d'une icône de clé de sol (taille 512x512, fond violet)
+        curl -L "https://api.dicebear.com/7.x/initials/png?seed=G&backgroundColor=8a2be2&size=512" -o app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+        cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+        cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-xhdpi/ic_launcher.png
+        cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-hdpi/ic_launcher.png
+        cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-mdpi/ic_launcher.png
+
         cat << 'EOF' > build.gradle
         buildscript {
             repositories {
@@ -64,6 +76,7 @@ jobs:
             <application
                 android:allowBackup="true"
                 android:label="Mon App Guitare"
+                android:icon="@mipmap/ic_launcher"
                 android:theme="@android:style/Theme.NoTitleBar">
                 <activity
                     android:name=".MainActivity"
@@ -104,7 +117,9 @@ jobs:
                 webSettings.setDomStorageEnabled(true);
                 myWebView.setWebViewClient(new WebViewClient());
                 
-                String base64Swf = "";
+                String base64Harmonie = "";
+                String base64Guitare = "";
+                
                 try {
                     InputStream is = getAssets().open("harmonie.swf");
                     ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -113,26 +128,53 @@ jobs:
                     while ((len = is.read(buffer)) != -1) {
                         baos.write(buffer, 0, len);
                     }
-                    base64Swf = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+                    base64Harmonie = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
                     is.close();
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
+                } catch (IOException e) { }
+
+                try {
+                    InputStream is = getAssets().open("la guitare.swf");
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                    byte[] buffer = new byte[1024];
+                    int len;
+                    while ((len = is.read(buffer)) != -1) {
+                        baos.write(buffer, 0, len);
+                    }
+                    base64Guitare = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+                    is.close();
+                } catch (IOException e) { }
                 
-                // On utilise une iframe avec un Blob pour contourner le protocole file://
-                String html = "<html><head><style>body{margin:0;padding:0;background-color:black;}</style>" +
-                              "<script src='https://unpkg.com/@ruffle-rs/ruffle'></script></head>" +
-                              "<body>" +
+                String html = "<html><head>" +
+                              "<meta name='viewport' content='width=device-width, initial-scale=1.0'>" +
+                              "<style>" +
+                              "body { margin: 0; padding: 0; background: linear-gradient(to bottom, #8a2be2, #4b0082); height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: sans-serif; color: white; }" +
+                              "h1 { font-size: 2em; margin-bottom: 30px; text-shadow: 2px 2px 4px #000; }" +
+                              "button { background-color: #fff; color: #8a2be2; border: none; padding: 15px 40px; margin: 10px; font-size: 1.2em; border-radius: 30px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); cursor: pointer; font-weight: bold; }" +
+                              "button:active { transform: scale(0.95); }" +
+                              "#player-container { display: none; width: 100vw; height: 100vh; background-color: black; position: absolute; top: 0; left: 0; }" +
+                              "</style>" +
+                              "<script src='https://unpkg.com/@ruffle-rs/ruffle'></script>" +
+                              "</head><body>" +
+                              "<div id='menu'>" +
+                              "<h1>Mon App Guitare</h1>" +
+                              "<button onclick=\"play('" + base64Harmonie + "')\">Lire Harmonie</button>" +
+                              "<button onclick=\"play('" + base64Guitare + "')\">Lire La Guitare</button>" +
+                              "</div>" +
+                              "<div id='player-container'></div>" +
                               "<script>" +
-                              "let swfBytes = Uint8Array.from(atob('" + base64Swf + "'), c => c.charCodeAt(0));" +
-                              "let blob = new Blob([swfBytes], {type: 'application/x-shockwave-flash'});" +
-                              "let url = URL.createObjectURL(blob);" +
-                              "let ruffle = window.RufflePlayer.newest();" +
-                              "let player = ruffle.createPlayer();" +
-                              "player.style.width = '100vw';" +
-                              "player.style.height = '100vh';" +
-                              "document.body.appendChild(player);" +
-                              "player.load(url);" +
+                              "function play(b64) {" +
+                              "  document.getElementById('menu').style.display = 'none';" +
+                              "  document.getElementById('player-container').style.display = 'block';" +
+                              "  let swfBytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));" +
+                              "  let blob = new Blob([swfBytes], {type: 'application/x-shockwave-flash'});" +
+                              "  let url = URL.createObjectURL(blob);" +
+                              "  let ruffle = window.RufflePlayer.newest();" +
+                              "  let player = ruffle.createPlayer();" +
+                              "  player.style.width = '100vw';" +
+                              "  player.style.height = '100vh';" +
+                              "  document.getElementById('player-container').appendChild(player);" +
+                              "  player.load(url);" +
+                              "}" +
                               "</script>" +
                               "</body></html>";
                               
