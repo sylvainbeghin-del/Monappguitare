@@ -26,10 +26,7 @@ jobs:
         mkdir -p app/src/main/res/mipmap-xxhdpi
         mkdir -p app/src/main/res/mipmap-xxxhdpi
 
-        # On génère directement une icône avec un fond mauve et une lettre G, sans utiliser de SVG
         curl -L "https://api.dicebear.com/7.x/initials/png?seed=G&backgroundColor=B565A7&textColor=ffffff&size=512" -o app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-        
-        # On applique un masque arrondi pour que l'icône soit jolie
         convert app/src/main/res/mipmap-xxxhdpi/ic_launcher.png \( +clone -alpha extract -draw 'fill black polygon 0,0 0,512 512,512 512,0 fill white circle 256,256 256,0' \( +clone -flip \) -compose Multiply -composite \( +clone -flop \) -compose Multiply -composite \) -alpha off -compose CopyOpacity -composite app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
         
         cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-xxhdpi/ic_launcher.png
@@ -166,8 +163,9 @@ jobs:
                               "button { background-color: #fff; color: #B565A7; border: none; padding: 15px 40px; margin: 10px; font-size: 1.2em; border-radius: 30px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); cursor: pointer; font-weight: bold; }" +
                               "button:active { transform: scale(0.95); }" +
                               "#player-container { display: none; width: 100vw; height: 100vh; background-color: black; position: absolute; top: 0; left: 0; z-index: 1; }" +
-                              "#navbar { display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 10; background: rgba(0,0,0,0.6); border-radius: 20px; padding: 5px; display: flex; gap: 5px; }" +
-                              "#navbar button { padding: 8px 15px; font-size: 0.8em; margin: 0; background: #B565A7; color: white; border: none; border-radius: 15px; }" +
+                              // Barre de navigation à gauche, verticale, discrète
+                              "#navbar { display: none; position: absolute; top: 15px; left: 15px; z-index: 10; background: rgba(0,0,0,0.4); border-radius: 20px; padding: 10px 5px; display: flex; flex-direction: column; gap: 10px; opacity: 0.8; }" +
+                              "#navbar button { padding: 8px 12px; font-size: 0.7em; margin: 0; background: #B565A7; color: white; border: none; border-radius: 15px; }" +
                               "#navbar button:hover { background: #6A2C5C; }" +
                               "</style>" +
                               "<script src='https://unpkg.com/@ruffle-rs/ruffle'></script>" +
