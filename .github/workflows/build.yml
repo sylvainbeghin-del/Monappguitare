@@ -26,15 +26,12 @@ jobs:
         mkdir -p app/src/main/res/mipmap-xxhdpi
         mkdir -p app/src/main/res/mipmap-xxxhdpi
 
-        # Téléchargement d'une icône de guitare SVG
-        curl -L "https://upload.wikimedia.org/wikipedia/commons/8/85/Acoustic_guitar_icon.svg" -o guitare.svg
+        # On génère directement une icône avec un fond mauve et une lettre G, sans utiliser de SVG
+        curl -L "https://api.dicebear.com/7.x/initials/png?seed=G&backgroundColor=B565A7&textColor=ffffff&size=512" -o app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
         
-        # Création d'un fond mauve arrondi et ajout de la guitare blanche au centre
-        convert -size 512x512 xc:"#B565A7" -fill white -draw "roundrectangle 20,20 492,492 100,100" fond.png
-        convert guitare.svg -resize 300x300 -transparent white guitare.png
-        convert fond.png guitare.png -gravity center -composite app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+        # On applique un masque arrondi pour que l'icône soit jolie
+        convert app/src/main/res/mipmap-xxxhdpi/ic_launcher.png \( +clone -alpha extract -draw 'fill black polygon 0,0 0,512 512,512 512,0 fill white circle 256,256 256,0' \( +clone -flip \) -compose Multiply -composite \( +clone -flop \) -compose Multiply -composite \) -alpha off -compose CopyOpacity -composite app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
         
-        # On copie l'icône dans toutes les tailles
         cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-xxhdpi/ic_launcher.png
         cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-xhdpi/ic_launcher.png
         cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-hdpi/ic_launcher.png
