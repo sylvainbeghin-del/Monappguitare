@@ -63,7 +63,7 @@ jobs:
             <application
                 android:allowBackup="true"
                 android:label="Mon App Guitare"
-                android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+                android:theme="@android:style/Theme.NoTitleBar">
                 <activity
                     android:name=".MainActivity"
                     android:exported="true">
@@ -81,14 +81,13 @@ jobs:
 
         import android.os.Bundle;
         import android.widget.Toast;
-        import androidx.appcompat.app.AppCompatActivity;
+        import android.app.Activity;
 
-        public class MainActivity extends AppCompatActivity {
+        public class MainActivity extends Activity {
             @Override
             protected void onCreate(Bundle savedInstanceState) {
                 super.onCreate(savedInstanceState);
-                // On affiche juste un message pour dire que l'app est lancée
-                Toast.makeText(this, "Application prête ! (Copie du SWF...)", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "Application prête !", Toast.LENGTH_LONG).show();
             }
         }
         EOF
