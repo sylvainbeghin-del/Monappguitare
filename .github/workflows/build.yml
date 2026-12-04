@@ -1,243 +1,593 @@
-name: Build APK
-on: [push, workflow_dispatch]
+
+name: Build Harmonie APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-    - uses: actions/checkout@v4
-    
-    - name: set up JDK 17
-      uses: actions/setup-java@v4
-      with:
-        java-version: '17'
-        distribution: 'temurin'
-        
-    - name: Install ImageMagick
-      run: sudo apt-get update && sudo apt-get install -y imagemagick
+      - name: Recuperer le projet
+        uses: actions/checkout@v4
 
-    - name: Generate Android Project
-      run: |
-        mkdir -p app/src/main/java/com/example/swfapp
-        mkdir -p app/src/main/assets
-        mkdir -p app/src/main/res/mipmap-hdpi
-        mkdir -p app/src/main/res/mipmap-mdpi
-        mkdir -p app/src/main/res/mipmap-xhdpi
-        mkdir -p app/src/main/res/mipmap-xxhdpi
-        mkdir -p app/src/main/res/mipmap-xxxhdpi
+      - name: Installer Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
-        curl -L "https://api.dicebear.com/7.x/initials/png?seed=G&backgroundColor=B565A7&textColor=ffffff&size=512" -o app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-        convert app/src/main/res/mipmap-xxxhdpi/ic_launcher.png \( +clone -alpha extract -draw 'fill black polygon 0,0 0,512 512,512 512,0 fill white circle 256,256 256,0' \( +clone -flip \) -compose Multiply -composite \( +clone -flop \) -compose Multiply -composite \) -alpha off -compose CopyOpacity -composite app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-        
-        cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-xxhdpi/ic_launcher.png
-        cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-xhdpi/ic_launcher.png
-        cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-hdpi/ic_launcher.png
-        cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-mdpi/ic_launcher.png
+      - name: Installer Android SDK
+        uses: android-actions/setup-android@v3
 
-        cat << 'EOF' > build.gradle
-        buildscript {
-            repositories {
-                google()
-                mavenCentral()
-            }
-            dependencies {
-                classpath 'com.android.tools.build:gradle:8.6.0'
-            }
-        }
-        allprojects {
-            repositories {
-                google()
-                mavenCentral()
-            }
-        }
-        EOF
-        
-        cat << 'EOF' > app/build.gradle
-        plugins {
-            id 'com.android.application'
-        }
-        android {
-            namespace 'com.example.swfapp'
-            compileSdk 34
-            defaultConfig {
-                applicationId "com.example.swfapp"
-                minSdk 21
-                targetSdk 34
-                versionCode 1
-                versionName "1.0"
-            }
-        }
-        EOF
-        
-        cat << 'EOF' > settings.gradle
-        include ':app'
-        EOF
-        
-        cat << 'EOF' > app/src/main/AndroidManifest.xml
-        <?xml version="1.0" encoding="utf-8"?>
-        <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <uses-permission android:name="android.permission.INTERNET" />
-            <application
-                android:allowBackup="true"
-                android:label="Mon App Guitare"
-                android:icon="@mipmap/ic_launcher"
-                android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
-                <activity
-                    android:name=".MainActivity"
-                    android:screenOrientation="fullSensor"
-                    android:configChanges="orientation|screenSize|keyboardHidden"
-                    android:exported="true">
-                    <intent-filter>
-                        <action android:name="android.intent.action.MAIN" />
-                        <category android:name="android.intent.category.LAUNCHER" />
-                    </intent-filter>
-                </activity>
-            </application>
-        </manifest>
-        EOF
-        
-        cat << 'EOF' > app/src/main/java/com/example/swfapp/MainActivity.java
-        package com.example.swfapp;
+      - name: Installer les composants Android
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-        import android.os.Bundle;
-        import android.webkit.WebView;
-        import android.webkit.WebSettings;
-        import android.webkit.WebViewClient;
-        import android.webkit.WebChromeClient;
-        import android.app.Activity;
-        import android.util.Base64;
-        import android.view.View;
-        import java.io.InputStream;
-        import java.io.ByteArrayOutputStream;
-        import java.io.IOException;
+      - name: Generer le projet Android
+        run: |
+          mkdir -p app/src/main/java/com/example/harmonie
+          mkdir -p app/src/main/assets
+          mkdir -p app/src/main/res/drawable
 
-        public class MainActivity extends Activity {
-            @Override
-            protected void onCreate(Bundle savedInstanceState) {
-                super.onCreate(savedInstanceState);
-                
-                getWindow().getDecorView().setSystemUiVisibility(
-                        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                        | View.SYSTEM_UI_FLAG_FULLSCREEN
-                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-                
-                WebView myWebView = new WebView(this);
-                setContentView(myWebView);
-                
-                WebSettings webSettings = myWebView.getSettings();
-                webSettings.setJavaScriptEnabled(true);
-                webSettings.setAllowFileAccess(true);
-                webSettings.setDomStorageEnabled(true);
-                webSettings.setMediaPlaybackRequiresUserGesture(false);
-                myWebView.setWebViewClient(new WebViewClient());
-                myWebView.setWebChromeClient(new WebChromeClient());
-                
-                String base64Harmonie = "";
-                String base64Guitare = "";
-                
-                try {
-                    InputStream is = getAssets().open("harmonie.swf");
-                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                    byte[] buffer = new byte[1024];
-                    int len;
-                    while ((len = is.read(buffer)) != -1) { baos.write(buffer, 0, len); }
-                    base64Harmonie = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
-                    is.close();
-                } catch (IOException e) { }
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "Harmonie"
+          include(":app")
+          EOF
 
-                try {
-                    InputStream is = getAssets().open("la guitare.swf");
-                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                    byte[] buffer = new byte[1024];
-                    int len;
-                    while ((len = is.read(buffer)) != -1) { baos.write(buffer, 0, len); }
-                    base64Guitare = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
-                    is.close();
-                } catch (IOException e) { }
-                
-                String html = "<html><head>" +
-                              "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=no'>" +
-                              "<style>" +
-                              "body { margin: 0; padding: 0; background: linear-gradient(to bottom, #B565A7, #6A2C5C); height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: sans-serif; color: white; overflow: hidden; }" +
-                              "h1 { font-size: 2em; margin-bottom: 30px; text-shadow: 2px 2px 4px #000; }" +
-                              "button { background-color: #fff; color: #B565A7; border: none; padding: 15px 40px; margin: 10px; font-size: 1.2em; border-radius: 30px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); cursor: pointer; font-weight: bold; }" +
-                              "button:active { transform: scale(0.95); }" +
-                              "#player-container { display: none; width: 100vw; height: 100vh; background-color: black; position: absolute; top: 0; left: 0; z-index: 1; }" +
-                              "#navbar { display: none; position: absolute; bottom: 15px; right: 15px; z-index: 10; background: rgba(0,0,0,0.4); border-radius: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px; opacity: 0.7; }" +
-                              "#navbar button { padding: 6px 10px; font-size: 0.65em; margin: 0; background: #B565A7; color: white; border: none; border-radius: 12px; font-weight: normal; }" +
-                              "#navbar button:hover { background: #6A2C5C; }" +
-                              "</style>" +
-                              "<script src='https://unpkg.com/@ruffle-rs/ruffle'></script>" +
-                              "</head><body>" +
-                              "<div id='menu'>" +
-                              "<h1>Mon App Guitare</h1>" +
-                              "<button onclick=\"play('" + base64Harmonie + "')\">Lire Harmonie</button>" +
-                              "<button onclick=\"play('" + base64Guitare + "')\">Lire La Guitare</button>" +
-                              "</div>" +
-                              "<div id='navbar'>" +
-                              "<button onclick=\"play('" + base64Harmonie + "')\">Harmonie</button>" +
-                              "<button onclick=\"play('" + base64Guitare + "')\">Guitare</button>" +
-                              "<button onclick=\"goMenu()\">Menu</button>" +
-                              "</div>" +
-                              "<div id='player-container'></div>" +
-                              "<script>" +
-                              "window.RufflePlayer.config = { autoplay: 'on', unmuteOverlay: 'hidden', splashScreen: false, muted: false, volume: 1.0 };" +
-                              "let currentPlayer = null;" +
-                              "function play(b64) {" +
-                              "  document.getElementById('menu').style.display = 'none';" +
-                              "  document.getElementById('player-container').style.display = 'block';" +
-                              "  document.getElementById('navbar').style.display = 'flex';" +
-                              "  document.getElementById('player-container').innerHTML = '';" +
-                              "  let swfBytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));" +
-                              "  let blob = new Blob([swfBytes], {type: 'application/x-shockwave-flash'});" +
-                              "  let url = URL.createObjectURL(blob);" +
-                              "  let ruffle = window.RufflePlayer.newest();" +
-                              "  currentPlayer = ruffle.createPlayer();" +
-                              "  currentPlayer.style.width = '100vw';" +
-                              "  currentPlayer.style.height = '100vh';" +
-                              "  document.getElementById('player-container').appendChild(currentPlayer);" +
-                              "  currentPlayer.load(url);" +
-                              "  let audioCtx = new (window.AudioContext || window.webkitAudioContext)();" +
-                              "  if (audioCtx.state === 'suspended') { audioCtx.resume(); }" +
-                              "}" +
-                              "function goMenu() {" +
-                              "  document.getElementById('menu').style.display = 'flex';" +
-                              "  document.getElementById('player-container').style.display = 'none';" +
-                              "  document.getElementById('navbar').style.display = 'none';" +
-                              "  document.getElementById('player-container').innerHTML = '';" +
-                              "  currentPlayer = null;" +
-                              "}" +
-                              "window.addEventListener('resize', function() {" +
-                              "  if (currentPlayer) {" +
-                              "    currentPlayer.style.width = '100vw';" +
-                              "    currentPlayer.style.height = '100vh';" +
-                              "    if (currentPlayer.ruffle) { currentPlayer.ruffle.resize(); }" +
-                              "  }" +
-                              "});" +
-                              "</script>" +
-                              "</body></html>";
-                              
-                myWebView.loadDataWithBaseURL("https://unpkg.com/", html, "text/html", "UTF-8", null);
-            }
-        }
-        EOF
-        
-    - name: Copy SWF files to assets
-      run: |
-        cp *.swf app/src/main/assets/ || true
-        
-    - name: Build with Gradle
-      run: |
-        export ANDROID_HOME=/usr/local/lib/android/sdk
-        export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
-        gradle wrapper --gradle-version 8.7
-        ./gradlew assembleDebug
-        
-    - name: Upload APK
-      uses: actions/upload-artifact@v4
-      with:
-        name: app-debug
-        path: '**/build/outputs/apk/debug/*.apk'
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.6.1' apply false
+          }
+          EOF
+
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.example.harmonie'
+              compileSdk 35
+
+              defaultConfig {
+                  applicationId 'com.example.harmonie'
+                  minSdk 23
+                  targetSdk 35
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:label="Harmonie"
+                  android:allowBackup="true"
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:screenOrientation="landscape"
+                      android:configChanges="orientation|screenSize|keyboardHidden"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/example/harmonie/MainActivity.java <<'EOF'
+          package com.example.harmonie;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.view.View;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.webkit.WebChromeClient;
+
+          public class MainActivity extends Activity {
+              private WebView webView;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  getWindow().getDecorView().setSystemUiVisibility(
+                      View.SYSTEM_UI_FLAG_FULLSCREEN
+                      | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                      | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                      | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                  );
+
+                  webView = new WebView(this);
+                  setContentView(webView);
+
+                  WebSettings settings = webView.getSettings();
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  settings.setMediaPlaybackRequiresUserGesture(false);
+
+                  webView.setWebViewClient(new WebViewClient());
+                  webView.setWebChromeClient(new WebChromeClient());
+                  webView.loadUrl("file:///android_asset/index.html");
+              }
+          }
+          EOF
+
+      - name: Creer interface musicale
+        run: |
+          cat > app/src/main/assets/index.html <<'EOF'
+          <!DOCTYPE html>
+          <html lang="fr">
+          <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+          <title>Harmonie</title>
+
+          <style>
+          * { box-sizing: border-box; }
+
+          body {
+              margin: 0;
+              overflow: hidden;
+              background: #d6c2e8;
+              font-family: Arial, sans-serif;
+              color: #222;
+          }
+
+          #scene {
+              width: 1220px;
+              height: 640px;
+              position: absolute;
+              left: 50%;
+              top: 50%;
+              transform-origin: center center;
+              background: linear-gradient(135deg,#d6c2e8,#efc4df);
+          }
+
+          button {
+              cursor: pointer;
+              border: 1px solid #66516f;
+              border-radius: 6px;
+              padding: 8px 12px;
+              font-weight: bold;
+              background: linear-gradient(#fff,#d7c8e5);
+          }
+
+          button:active { transform: scale(.96); }
+
+          #header {
+              position: absolute;
+              top: 15px;
+              left: 20px;
+              width: 1180px;
+              display: flex;
+              justify-content: space-between;
+              align-items: flex-start;
+          }
+
+          #title { font-size: 24px; font-weight: bold; }
+          #chord { font-size: 22px; color: #51276c; margin-top: 12px; }
+
+          #cycles {
+              text-align: center;
+              width: 600px;
+          }
+
+          #cycles h3 { margin: 0 0 8px; color: #354e9a; }
+
+          .cycle-row {
+              display: flex;
+              justify-content: center;
+              gap: 5px;
+              margin: 5px;
+          }
+
+          .cycle-row button { min-width: 42px; }
+
+          .selected {
+              background: #8e4ba8;
+              color: white;
+          }
+
+          #systems {
+              display: flex;
+              flex-direction: column;
+              gap: 8px;
+          }
+
+          #main {
+              position: absolute;
+              top: 175px;
+              left: 80px;
+              width: 1060px;
+              height: 190px;
+              background: #f3a5c7;
+              border: 2px solid #333;
+              overflow: hidden;
+          }
+
+          #keyboard {
+              height: 100%;
+              display: flex;
+              width: max-content;
+              transition: transform .25s;
+          }
+
+          .key {
+              width: 44px;
+              height: 100%;
+              border-right: 1px solid #555;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: space-between;
+              padding: 10px 1px;
+              font-size: 12px;
+          }
+
+          .key.in { background: white; }
+          .key.out { background: #a6cba8; }
+          .key.root { outline: 4px solid #d6457b; outline-offset: -4px; }
+          .key.chord { background: #f3b35d; }
+          .key strong { font-size: 17px; }
+
+          #labels {
+              position: absolute;
+              top: 375px;
+              left: 80px;
+              width: 1060px;
+              display: flex;
+              justify-content: space-around;
+              font-weight: bold;
+          }
+
+          #arpeggio {
+              position: absolute;
+              top: 420px;
+              left: 80px;
+              background: #f7a4c8;
+          }
+
+          #degrees {
+              position: absolute;
+              bottom: 30px;
+              left: 250px;
+              display: flex;
+              gap: 12px;
+          }
+
+          .degree {
+              width: 65px;
+              height: 65px;
+              border-radius: 50%;
+              font-size: 18px;
+          }
+
+          .degree.selected { background: #8e4ba8; }
+
+          #signature {
+              position: absolute;
+              bottom: 20px;
+              right: 25px;
+              font-size: 20px;
+              font-weight: bold;
+              color: purple;
+              text-align: right;
+          }
+          </style>
+          </head>
+
+          <body>
+          <div id="scene">
+
+              <div id="header">
+                  <div>
+                      <div id="title">HARMONIE</div>
+                      <div>Infrastructure / Superstructure</div>
+                      <div id="chord">Cmaj7</div>
+                      <div id="extensions">9 · 11 · 13</div>
+                  </div>
+
+                  <div id="cycles">
+                      <h3>CYCLE DES QUINTES</h3>
+                      <div class="cycle-row" id="fifths"></div>
+                      <h3>CYCLE DES QUARTES</h3>
+                      <div class="cycle-row" id="fourths"></div>
+                  </div>
+
+                  <div id="systems">
+                      <button id="diatonic" onclick="setSystem('diatonique')">Diatonique</button>
+                      <button id="harmonic" onclick="setSystem('harmonique')">Harmonique</button>
+                      <button id="melodic" onclick="setSystem('melodique')">Mélodique</button>
+                  </div>
+              </div>
+
+              <div id="main">
+                  <div id="keyboard"></div>
+              </div>
+
+              <div id="labels">
+                  <span>Fondamentale</span>
+                  <span>Tierce</span>
+                  <span>Quinte</span>
+                  <span>Septième</span>
+                  <span>Octave</span>
+              </div>
+
+              <button id="arpeggio" onclick="playArpeggio()">♫ ARPÈGES</button>
+
+              <div id="degrees">
+                  <button class="degree" onclick="setDegree(0)">I°</button>
+                  <button class="degree" onclick="setDegree(1)">II°</button>
+                  <button class="degree" onclick="setDegree(2)">III°</button>
+                  <button class="degree" onclick="setDegree(3)">IV°</button>
+                  <button class="degree" onclick="setDegree(4)">V°</button>
+                  <button class="degree" onclick="setDegree(5)">VI°</button>
+                  <button class="degree" onclick="setDegree(6)">VII°</button>
+              </div>
+
+              <div id="signature">SylVaIN©<br>BEghIN</div>
+          </div>
+
+          <script>
+          const notes = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+          const fifths = [0,7,2,9,4,11,6,1,8,3,10,5];
+          const scaleTypes = {
+              diatonique: [0,2,4,5,7,9,11],
+              harmonique: [0,2,3,5,7,8,11],
+              melodique: [0,2,3,5,7,9,11]
+          };
+
+          let tonic = 0;
+          let system = 'diatonique';
+          let degree = 0;
+          let audio = null;
+
+          function noteName(n) {
+              return notes[(n + 120) % 12];
+          }
+
+          function buildCycles() {
+              const fifthsBox = document.getElementById('fifths');
+              const fourthsBox = document.getElementById('fourths');
+
+              fifthsBox.innerHTML = '';
+              fourthsBox.innerHTML = '';
+
+              fifths.forEach(n => {
+                  const b = document.createElement('button');
+                  b.textContent = noteName(n);
+                  b.onclick = () => selectTonic(n);
+                  fifthsBox.appendChild(b);
+              });
+
+              [...fifths].reverse().forEach(n => {
+                  const b = document.createElement('button');
+                  b.textContent = noteName(n);
+                  b.onclick = () => selectTonic(n);
+                  fourthsBox.appendChild(b);
+              });
+          }
+
+          function selectTonic(n) {
+              tonic = n;
+              update();
+          }
+
+          function getScale() {
+              return scaleTypes[system];
+          }
+
+          function chordIntervals() {
+              const scale = getScale();
+              const third = scale[(degree + 2) % 7] + (degree + 2 >= 7 ? 12 : 0);
+              const fifth = scale[(degree + 4) % 7] + (degree + 4 >= 7 ? 12 : 0);
+              const seventh = scale[(degree + 6) % 7] + (degree + 6 >= 7 ? 12 : 0);
+
+              return [
+                  0,
+                  third - scale[degree],
+                  fifth - scale[degree],
+                  seventh - scale[degree]
+              ];
+          }
+
+          function updateChord() {
+              const scale = getScale();
+              const root = scale[degree];
+              const intervals = chordIntervals();
+              const rootName = noteName(tonic + root);
+
+              const quality = intervals[1] === 4 ? 'maj' :
+                              intervals[1] === 3 ? 'min' : 'dim';
+
+              const seventhName = intervals[3] === 11 ? 'maj7' :
+                                  intervals[3] === 10 ? '7' :
+                                  intervals[3] === 9 ? '6' : '7';
+
+              document.getElementById('chord').textContent =
+                  rootName + quality + seventhName;
+
+              document.getElementById('extensions').textContent =
+                  'Accord : ' + intervals.join(' · ') + ' demi-tons';
+          }
+
+          function updateKeyboard() {
+              const keyboard = document.getElementById('keyboard');
+              keyboard.innerHTML = '';
+
+              const scale = getScale();
+              const root = scale[degree];
+              const chord = chordIntervals().map(v => (root + v) % 12);
+
+              for (let i = 0; i < 36; i++) {
+                  const relative = i % 12;
+                  const note = (tonic + i) % 12;
+                  const inside = scale.includes(relative);
+                  const inChord = chord.includes(relative);
+
+                  const key = document.createElement('div');
+                  key.className = 'key ' + (inside ? 'in' : 'out');
+
+                  if (relative === root) key.classList.add('root');
+                  else if (inChord) key.classList.add('chord');
+
+                  const degreeIndex = scale.indexOf(relative);
+                  const interval = degreeIndex >= 0 ?
+                      ['T','2','3','4','5','6','7'][degreeIndex] : '';
+
+                  key.innerHTML =
+                      '<span>' + interval + '</span>' +
+                      '<strong>' + noteName(note) + '</strong>' +
+                      '<small>' + (note % 2 ? '♯' : '') + '</small>';
+
+                  key.onclick = () => playNote(note + 48);
+                  keyboard.appendChild(key);
+              }
+
+              const position = (tonic % 12) * 44;
+              keyboard.style.transform = 'translateX(' + (-position) + 'px)';
+          }
+
+          function updateButtons() {
+              document.querySelectorAll('.degree').forEach((b,i) => {
+                  b.classList.toggle('selected', i === degree);
+              });
+
+              ['diatonic','harmonic','melodic'].forEach(id => {
+                  document.getElementById(id).classList.toggle(
+                      'selected',
+                      id === ({
+                          diatonique:'diatonic',
+                          harmonique:'harmonic',
+                          melodique:'melodic'
+                      })[system]
+                  );
+              });
+          }
+
+          function update() {
+              updateKeyboard();
+              updateChord();
+              updateButtons();
+          }
+
+          function setSystem(s) {
+              system = s;
+              update();
+          }
+
+          function setDegree(d) {
+              degree = d;
+              update();
+          }
+
+          function playNote(midi) {
+              try {
+                  const AudioContext = window.AudioContext || window.webkitAudioContext;
+                  if (!audio) audio = new AudioContext();
+
+                  if (audio.state === 'suspended') audio.resume();
+
+                  const oscillator = audio.createOscillator();
+                  const gain = audio.createGain();
+
+                  oscillator.type = 'sine';
+                  oscillator.frequency.value =
+                      440 * Math.pow(2, (midi - 69) / 12);
+
+                  gain.gain.setValueAtTime(0.18, audio.currentTime);
+                  gain.gain.exponentialRampToValueAtTime(
+                      0.001, audio.currentTime + 0.8
+                  );
+
+                  oscillator.connect(gain);
+                  gain.connect(audio.destination);
+                  oscillator.start();
+                  oscillator.stop(audio.currentTime + 0.8);
+              } catch(e) {
+                  console.log(e);
+              }
+          }
+
+          function playArpeggio() {
+              const scale = getScale();
+              const intervals = chordIntervals();
+              const root = scale[degree] + tonic + 48;
+
+              intervals.forEach((v,i) => {
+                  setTimeout(() => playNote(root + v), i * 350);
+              });
+          }
+
+          function resizeScene() {
+              const scene = document.getElementById('scene');
+              const scale = Math.min(
+                  window.innerWidth / 1220,
+                  window.innerHeight / 640
+              );
+
+              scene.style.transform =
+                  'translate(-50%,-50%) scale(' + scale + ')';
+          }
+
+          window.addEventListener('resize', resizeScene);
+
+          window.onload = () => {
+              buildCycles();
+              resizeScene();
+              update();
+          };
+          </script>
+          </body>
+          </html>
+          EOF
+
+      - name: Installer Gradle
+        run: |
+          gradle wrapper --gradle-version 8.7
+          chmod +x gradlew
+
+      - name: Compiler APK
+        run: ./gradlew assembleDebug
+
+      - name: Publier APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Harmonie-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
