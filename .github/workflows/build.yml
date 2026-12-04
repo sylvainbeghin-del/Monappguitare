@@ -18,6 +18,7 @@ jobs:
         mkdir -p app/src/main/java/com/example/swfapp
         mkdir -p app/src/main/assets
         
+        # 1. Création du fichier build.gradle principal
         cat << 'EOF' > build.gradle
         buildscript {
             repositories {
@@ -36,6 +37,7 @@ jobs:
         }
         EOF
         
+        # 2. Création du fichier build.gradle de l'app
         cat << 'EOF' > app/build.gradle
         plugins {
             id 'com.android.application'
@@ -57,12 +59,62 @@ jobs:
         }
         EOF
         
+        # 3. Création du settings.gradle
         cat << 'EOF' > settings.gradle
         include ':app'
         EOF
         
-        # Correction du thème
-        sed -i 's/android:theme="@style\/Theme.AppCompat.Light.NoActionBar"/android:theme="@android:style\/Theme.NoTitleBar"/g' app/src/main/AndroidManifest.xml || true
+        # 4. Création du AndroidManifest.xml propre
+        cat << 'EOF' > app/src/main/AndroidManifest.xml
+        <?xml version="1.0" encoding="utf-8"?>
+        <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application
+                android:allowBackup="true"
+                android:label="Mon App Guitare"
+                android:theme="@android:style/Theme.NoTitleBar">
+                <activity
+                    android:name=".MainActivity"
+                    android:exported="true">
+                    <intent-filter>
+                        <action android:name="android.intent.action.MAIN" />
+                        <category android:name="android.intent.category.LAUNCHER" />
+                    </intent-filter>
+                </activity>
+            </application>
+        </manifest>
+        EOF
+        
+        # 5. Création du MainActivity.java (Le code pour lire le SWF)
+        cat << 'EOF' > app/src/main/java/com/example/swfapp/MainActivity.java
+        package com.example.swfapp;
+
+        import android.os.Bundle;
+        import android.webkit.WebView;
+        import android.webkit.WebSettings;
+        import android.webkit.WebViewClient;
+        import androidx.appcompat.app.AppCompatActivity;
+
+        public class MainActivity extends AppCompatActivity {
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+                super.onCreate(savedInstanceState);
+                
+                WebView myWebView = new WebView(this);
+                setContentView(myWebView);
+                
+                WebSettings webSettings = myWebView.getSettings();
+                webSettings.setJavaScriptEnabled(true);
+                webSettings.setAllowFileAccess(true);
+                webSettings.setAllowContentAccess(true);
+                myWebView.setWebViewClient(new WebViewClient());
+                
+                myWebView.loadDataWithBaseURL("file:///android_asset/", 
+                    "<html><head><style>body{margin:0;padding:0;background-color:black;}</style></head>" +
+                    "<body><embed src='file:///android_asset/harmonie.swf' width='100%' height='100%' type='application/x-shockwave-flash'></body></html>", 
+                    "text/html", "UTF-8", null);
+            }
+        }
+        EOF
         
     - name: Copy SWF files to assets
       run: |
