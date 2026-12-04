@@ -103,7 +103,7 @@ jobs:
         import android.webkit.WebView;
         import android.webkit.WebSettings;
         import android.webkit.WebViewClient;
-        import android.webkit.WebChromeClient; // Importation nécessaire pour le son
+        import android.webkit.WebChromeClient;
         import android.app.Activity;
         import android.util.Base64;
         import android.view.View;
@@ -131,9 +131,9 @@ jobs:
                 webSettings.setJavaScriptEnabled(true);
                 webSettings.setAllowFileAccess(true);
                 webSettings.setDomStorageEnabled(true);
-                webSettings.setMediaPlaybackRequiresUserGesture(false); // Autorise l'audio
+                webSettings.setMediaPlaybackRequiresUserGesture(false);
                 myWebView.setWebViewClient(new WebViewClient());
-                myWebView.setWebChromeClient(new WebChromeClient()); // Autorise la lecture audio
+                myWebView.setWebChromeClient(new WebChromeClient());
                 
                 String base64Harmonie = "";
                 String base64Guitare = "";
@@ -199,9 +199,6 @@ jobs:
                               "  currentPlayer.style.height = '100vh';" +
                               "  document.getElementById('player-container').appendChild(currentPlayer);" +
                               "  currentPlayer.load(url);" +
-                              "  // Petit déclencheur pour forcer l'activation de l'audio au clic" +
-                              "  let audioCtx = new (window.AudioContext || window.webkitAudioContext)();" +
-                              "  if (audioCtx.state === 'suspended') { audioCtx.resume(); }" +
                               "}" +
                               "function goMenu() {" +
                               "  document.getElementById('menu').style.display = 'flex';" +
