@@ -1,4 +1,3 @@
-
 name: Build APK
 on: [push, workflow_dispatch]
 
@@ -52,13 +51,17 @@ jobs:
                 versionName "1.0"
             }
         }
+        dependencies {
+            implementation 'androidx.appcompat:appcompat:1.6.1'
+            implementation 'androidx.webkit:webkit:1.8.0'
+        }
         EOF
         
         cat << 'EOF' > settings.gradle
         include ':app'
         EOF
         
-        # Correction du thème dans le AndroidManifest.xml
+        # Correction du thème
         sed -i 's/android:theme="@style\/Theme.AppCompat.Light.NoActionBar"/android:theme="@android:style\/Theme.NoTitleBar"/g' app/src/main/AndroidManifest.xml || true
         
     - name: Copy SWF files to assets
