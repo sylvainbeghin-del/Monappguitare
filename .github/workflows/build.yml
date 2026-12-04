@@ -169,8 +169,6 @@ jobs:
                               "#navbar { display: none; position: absolute; bottom: 15px; right: 15px; z-index: 10; background: rgba(0,0,0,0.4); border-radius: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px; opacity: 0.7; }" +
                               "#navbar button { padding: 6px 10px; font-size: 0.65em; margin: 0; background: #B565A7; color: white; border: none; border-radius: 12px; font-weight: normal; }" +
                               "#navbar button:hover { background: #6A2C5C; }" +
-                              // Bouton Audio flottant
-                              "#audio-btn { display: none; position: absolute; top: 15px; right: 15px; z-index: 20; background: rgba(255,255,255,0.9); color: #B565A7; padding: 10px; border-radius: 50%; border: none; font-size: 1.5em; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }" +
                               "</style>" +
                               "<script src='https://unpkg.com/@ruffle-rs/ruffle'></script>" +
                               "</head><body>" +
@@ -184,16 +182,14 @@ jobs:
                               "<button onclick=\"play('" + base64Guitare + "')\">Guitare</button>" +
                               "<button onclick=\"goMenu()\">Menu</button>" +
                               "</div>" +
-                              "<button id='audio-btn' onclick='enableAudio()'>🔊</button>" +
                               "<div id='player-container'></div>" +
                               "<script>" +
-                              "window.RufflePlayer.config = { autoplay: 'on', unmuteOverlay: 'hidden', splashScreen: false };" +
+                              "window.RufflePlayer.config = { autoplay: 'on', unmuteOverlay: 'hidden', splashScreen: false, muted: false, volume: 1.0 };" +
                               "let currentPlayer = null;" +
                               "function play(b64) {" +
                               "  document.getElementById('menu').style.display = 'none';" +
                               "  document.getElementById('player-container').style.display = 'block';" +
                               "  document.getElementById('navbar').style.display = 'flex';" +
-                              "  document.getElementById('audio-btn').style.display = 'block';" +
                               "  document.getElementById('player-container').innerHTML = '';" +
                               "  let swfBytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));" +
                               "  let blob = new Blob([swfBytes], {type: 'application/x-shockwave-flash'});" +
@@ -204,17 +200,13 @@ jobs:
                               "  currentPlayer.style.height = '100vh';" +
                               "  document.getElementById('player-container').appendChild(currentPlayer);" +
                               "  currentPlayer.load(url);" +
-                              "}" +
-                              "function enableAudio() {" +
                               "  let audioCtx = new (window.AudioContext || window.webkitAudioContext)();" +
                               "  if (audioCtx.state === 'suspended') { audioCtx.resume(); }" +
-                              "  document.getElementById('audio-btn').style.display = 'none';" +
                               "}" +
                               "function goMenu() {" +
                               "  document.getElementById('menu').style.display = 'flex';" +
                               "  document.getElementById('player-container').style.display = 'none';" +
                               "  document.getElementById('navbar').style.display = 'none';" +
-                              "  document.getElementById('audio-btn').style.display = 'none';" +
                               "  document.getElementById('player-container').innerHTML = '';" +
                               "  currentPlayer = null;" +
                               "}" +
