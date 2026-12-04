@@ -103,6 +103,7 @@ jobs:
         import android.webkit.WebView;
         import android.webkit.WebSettings;
         import android.webkit.WebViewClient;
+        import android.webkit.WebChromeClient; // Importation nécessaire pour le son
         import android.app.Activity;
         import android.util.Base64;
         import android.view.View;
@@ -130,7 +131,9 @@ jobs:
                 webSettings.setJavaScriptEnabled(true);
                 webSettings.setAllowFileAccess(true);
                 webSettings.setDomStorageEnabled(true);
+                webSettings.setMediaPlaybackRequiresUserGesture(false); // Autorise l'audio
                 myWebView.setWebViewClient(new WebViewClient());
+                myWebView.setWebChromeClient(new WebChromeClient()); // Autorise la lecture audio
                 
                 String base64Harmonie = "";
                 String base64Guitare = "";
@@ -196,6 +199,9 @@ jobs:
                               "  currentPlayer.style.height = '100vh';" +
                               "  document.getElementById('player-container').appendChild(currentPlayer);" +
                               "  currentPlayer.load(url);" +
+                              "  // Petit déclencheur pour forcer l'activation de l'audio au clic" +
+                              "  let audioCtx = new (window.AudioContext || window.webkitAudioContext)();" +
+                              "  if (audioCtx.state === 'suspended') { audioCtx.resume(); }" +
                               "}" +
                               "function goMenu() {" +
                               "  document.getElementById('menu').style.display = 'flex';" +
@@ -204,14 +210,11 @@ jobs:
                               "  document.getElementById('player-container').innerHTML = '';" +
                               "  currentPlayer = null;" +
                               "}" +
-                              // Écouteur d'événement pour le redimensionnement
                               "window.addEventListener('resize', function() {" +
                               "  if (currentPlayer) {" +
                               "    currentPlayer.style.width = '100vw';" +
                               "    currentPlayer.style.height = '100vh';" +
-                              "    if (currentPlayer.ruffle) {" +
-                              "      currentPlayer.ruffle.resize();" +
-                              "    }" +
+                              "    if (currentPlayer.ruffle) { currentPlayer.ruffle.resize(); }" +
                               "  }" +
                               "});" +
                               "</script>" +
@@ -237,4 +240,4 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: app-debug
-        path: '**/build/outputs/apk/debug/*.apk'
+        path: '**/build/outputs/apk/debug/**/*.apk'
