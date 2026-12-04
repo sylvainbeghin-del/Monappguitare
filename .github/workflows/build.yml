@@ -26,7 +26,7 @@ jobs:
                 mavenCentral()
             }
             dependencies {
-                classpath 'com.android.tools.build:gradle:8.1.2'
+                classpath 'com.android.tools.build:gradle:8.5.0'
             }
         }
         allprojects {
@@ -66,8 +66,8 @@ jobs:
       run: |
         export ANDROID_HOME=/usr/local/lib/android/sdk
         export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
-        gradle wrapper --gradle-version 8.1.2
-        gradle assembleDebug --no-daemon
+        gradle wrapper --gradle-version 8.5
+        ./gradlew assembleDebug
         
     - name: Upload APK
       uses: actions/upload-artifact@v4
