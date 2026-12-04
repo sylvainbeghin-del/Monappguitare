@@ -163,7 +163,6 @@ jobs:
                               "button { background-color: #fff; color: #B565A7; border: none; padding: 15px 40px; margin: 10px; font-size: 1.2em; border-radius: 30px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); cursor: pointer; font-weight: bold; }" +
                               "button:active { transform: scale(0.95); }" +
                               "#player-container { display: none; width: 100vw; height: 100vh; background-color: black; position: absolute; top: 0; left: 0; z-index: 1; }" +
-                              // Menu en bas à droite, petit et discret
                               "#navbar { display: none; position: absolute; bottom: 15px; right: 15px; z-index: 10; background: rgba(0,0,0,0.4); border-radius: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px; opacity: 0.7; }" +
                               "#navbar button { padding: 6px 10px; font-size: 0.65em; margin: 0; background: #B565A7; color: white; border: none; border-radius: 12px; font-weight: normal; }" +
                               "#navbar button:hover { background: #6A2C5C; }" +
@@ -182,6 +181,7 @@ jobs:
                               "</div>" +
                               "<div id='player-container'></div>" +
                               "<script>" +
+                              "let currentPlayer = null;" +
                               "function play(b64) {" +
                               "  document.getElementById('menu').style.display = 'none';" +
                               "  document.getElementById('player-container').style.display = 'block';" +
@@ -191,18 +191,29 @@ jobs:
                               "  let blob = new Blob([swfBytes], {type: 'application/x-shockwave-flash'});" +
                               "  let url = URL.createObjectURL(blob);" +
                               "  let ruffle = window.RufflePlayer.newest();" +
-                              "  let player = ruffle.createPlayer();" +
-                              "  player.style.width = '100vw';" +
-                              "  player.style.height = '100vh';" +
-                              "  document.getElementById('player-container').appendChild(player);" +
-                              "  player.load(url);" +
+                              "  currentPlayer = ruffle.createPlayer();" +
+                              "  currentPlayer.style.width = '100vw';" +
+                              "  currentPlayer.style.height = '100vh';" +
+                              "  document.getElementById('player-container').appendChild(currentPlayer);" +
+                              "  currentPlayer.load(url);" +
                               "}" +
                               "function goMenu() {" +
                               "  document.getElementById('menu').style.display = 'flex';" +
                               "  document.getElementById('player-container').style.display = 'none';" +
                               "  document.getElementById('navbar').style.display = 'none';" +
                               "  document.getElementById('player-container').innerHTML = '';" +
+                              "  currentPlayer = null;" +
                               "}" +
+                              // Écouteur d'événement pour le redimensionnement
+                              "window.addEventListener('resize', function() {" +
+                              "  if (currentPlayer) {" +
+                              "    currentPlayer.style.width = '100vw';" +
+                              "    currentPlayer.style.height = '100vh';" +
+                              "    if (currentPlayer.ruffle) {" +
+                              "      currentPlayer.ruffle.resize();" +
+                              "    }" +
+                              "  }" +
+                              "});" +
                               "</script>" +
                               "</body></html>";
                               
