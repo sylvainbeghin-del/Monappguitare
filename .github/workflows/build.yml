@@ -23,8 +23,16 @@ jobs:
         mkdir -p app/src/main/res/mipmap-xxhdpi
         mkdir -p app/src/main/res/mipmap-xxxhdpi
 
-        # Téléchargement d'une icône avec un fond violet
-        curl -L "https://api.dicebear.com/7.x/initials/png?seed=G&backgroundColor=8a2be2&size=512" -o app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+        # Téléchargement d'une icône de guitare SVG
+        curl -L "https://upload.wikimedia.org/wikipedia/commons/8/85/Acoustic_guitar_icon.svg" -o guitare.svg
+        
+        # Création d'un fond mauve arrondi et ajout de la guitare blanche au centre
+        # On utilise ImageMagick pour dessiner le fond, redimensionner la guitare et les fusionner
+        convert -size 512x512 xc:"#B565A7" -fill white -draw "roundrectangle 20,20 492,492 100,100" fond.png
+        convert guitare.svg -resize 300x300 -transparent white guitare.png
+        convert fond.png guitare.png -gravity center -composite app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+        
+        # On copie l'icône dans toutes les tailles
         cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-xxhdpi/ic_launcher.png
         cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-xhdpi/ic_launcher.png
         cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-hdpi/ic_launcher.png
@@ -111,7 +119,6 @@ jobs:
             protected void onCreate(Bundle savedInstanceState) {
                 super.onCreate(savedInstanceState);
                 
-                // Mode plein écran (masque la barre d'état et de navigation)
                 getWindow().getDecorView().setSystemUiVisibility(
                         View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                         | View.SYSTEM_UI_FLAG_FULLSCREEN
@@ -137,9 +144,7 @@ jobs:
                     ByteArrayOutputStream baos = new ByteArrayOutputStream();
                     byte[] buffer = new byte[1024];
                     int len;
-                    while ((len = is.read(buffer)) != -1) {
-                        baos.write(buffer, 0, len);
-                    }
+                    while ((len = is.read(buffer)) != -1) { baos.write(buffer, 0, len); }
                     base64Harmonie = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
                     is.close();
                 } catch (IOException e) { }
@@ -149,9 +154,7 @@ jobs:
                     ByteArrayOutputStream baos = new ByteArrayOutputStream();
                     byte[] buffer = new byte[1024];
                     int len;
-                    while ((len = is.read(buffer)) != -1) {
-                        baos.write(buffer, 0, len);
-                    }
+                    while ((len = is.read(buffer)) != -1) { baos.write(buffer, 0, len); }
                     base64Guitare = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
                     is.close();
                 } catch (IOException e) { }
@@ -159,11 +162,14 @@ jobs:
                 String html = "<html><head>" +
                               "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=no'>" +
                               "<style>" +
-                              "body { margin: 0; padding: 0; background: linear-gradient(to bottom, #8a2be2, #4b0082); height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: sans-serif; color: white; overflow: hidden; }" +
+                              "body { margin: 0; padding: 0; background: linear-gradient(to bottom, #B565A7, #6A2C5C); height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: sans-serif; color: white; overflow: hidden; }" +
                               "h1 { font-size: 2em; margin-bottom: 30px; text-shadow: 2px 2px 4px #000; }" +
-                              "button { background-color: #fff; color: #8a2be2; border: none; padding: 15px 40px; margin: 10px; font-size: 1.2em; border-radius: 30px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); cursor: pointer; font-weight: bold; }" +
+                              "button { background-color: #fff; color: #B565A7; border: none; padding: 15px 40px; margin: 10px; font-size: 1.2em; border-radius: 30px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); cursor: pointer; font-weight: bold; }" +
                               "button:active { transform: scale(0.95); }" +
-                              "#player-container { display: none; width: 100vw; height: 100vh; background-color: black; position: absolute; top: 0; left: 0; }" +
+                              "#player-container { display: none; width: 100vw; height: 100vh; background-color: black; position: absolute; top: 0; left: 0; z-index: 1; }" +
+                              "#navbar { display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 10; background: rgba(0,0,0,0.6); border-radius: 20px; padding: 5px; display: flex; gap: 5px; }" +
+                              "#navbar button { padding: 8px 15px; font-size: 0.8em; margin: 0; background: #B565A7; color: white; border: none; border-radius: 15px; }" +
+                              "#navbar button:hover { background: #6A2C5C; }" +
                               "</style>" +
                               "<script src='https://unpkg.com/@ruffle-rs/ruffle'></script>" +
                               "</head><body>" +
@@ -172,11 +178,18 @@ jobs:
                               "<button onclick=\"play('" + base64Harmonie + "')\">Lire Harmonie</button>" +
                               "<button onclick=\"play('" + base64Guitare + "')\">Lire La Guitare</button>" +
                               "</div>" +
+                              "<div id='navbar'>" +
+                              "<button onclick=\"play('" + base64Harmonie + "')\">Harmonie</button>" +
+                              "<button onclick=\"play('" + base64Guitare + "')\">Guitare</button>" +
+                              "<button onclick=\"goMenu()\">Menu</button>" +
+                              "</div>" +
                               "<div id='player-container'></div>" +
                               "<script>" +
                               "function play(b64) {" +
                               "  document.getElementById('menu').style.display = 'none';" +
                               "  document.getElementById('player-container').style.display = 'block';" +
+                              "  document.getElementById('navbar').style.display = 'flex';" +
+                              "  document.getElementById('player-container').innerHTML = '';" +
                               "  let swfBytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));" +
                               "  let blob = new Blob([swfBytes], {type: 'application/x-shockwave-flash'});" +
                               "  let url = URL.createObjectURL(blob);" +
@@ -186,6 +199,12 @@ jobs:
                               "  player.style.height = '100vh';" +
                               "  document.getElementById('player-container').appendChild(player);" +
                               "  player.load(url);" +
+                              "}" +
+                              "function goMenu() {" +
+                              "  document.getElementById('menu').style.display = 'flex';" +
+                              "  document.getElementById('player-container').style.display = 'none';" +
+                              "  document.getElementById('navbar').style.display = 'none';" +
+                              "  document.getElementById('player-container').innerHTML = '';" +
                               "}" +
                               "</script>" +
                               "</body></html>";
