@@ -64,6 +64,7 @@ jobs:
         cat << 'EOF' > app/src/main/AndroidManifest.xml
         <?xml version="1.0" encoding="utf-8"?>
         <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET" />
             <application
                 android:allowBackup="true"
                 android:label="Mon App Guitare"
@@ -101,12 +102,15 @@ jobs:
                 webSettings.setJavaScriptEnabled(true);
                 webSettings.setAllowFileAccess(true);
                 webSettings.setAllowContentAccess(true);
+                webSettings.setDomStorageEnabled(true); // Nécessaire pour Ruffle
                 myWebView.setWebViewClient(new WebViewClient());
                 
-                myWebView.loadDataWithBaseURL("file:///android_asset/", 
-                    "<html><head><style>body{margin:0;padding:0;background-color:black;}</style></head>" +
-                    "<body><embed src='file:///android_asset/harmonie.swf' width='100%' height='100%' type='application/x-shockwave-flash'></body></html>", 
-                    "text/html", "UTF-8", null);
+                // Chargement de Ruffle (lecteur Flash) depuis internet + le SWF local
+                String html = "<html><head><style>body{margin:0;padding:0;background-color:black;}</style>" +
+                              "<script src='https://unpkg.com/@ruffle-rs/ruffle'></script></head>" +
+                              "<body><embed src='file:///android_asset/harmonie.swf' width='100%' height='100%' type='application/x-shockwave-flash'></body></html>";
+                              
+                myWebView.loadDataWithBaseURL("https://unpkg.com/", html, "text/html", "UTF-8", null);
             }
         }
         EOF
