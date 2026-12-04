@@ -21,12 +21,13 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
       - name: Create Android project
         run: |
           mkdir -p app/src/main/java/com/harmonie/app
           mkdir -p app/src/main/assets
-          mkdir -p app/src/main/res/values
 
           # settings.gradle
           cat > settings.gradle << 'EOF'
@@ -287,13 +288,11 @@ jobs:
                 for(let i = 0; i < 36; i++){
                   const note = (tonic + i) % 12;
                   const rel = (note - tonic + 12) % 12;
-                  const inside = scale.includes(rel);
-                  const inChord = chordNotes.includes(note);
 
                   const key = document.createElement('div');
                   key.className = 'key';
                   if(note === root) key.classList.add('root');
-                  else if(inChord) key.classList.add('chord');
+                  else if(chordNotes.includes(note)) key.classList.add('chord');
 
                   const di = scale.indexOf(rel);
                   const labels = ['T','2','3','4','5','6','7'];
