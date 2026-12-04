@@ -80,14 +80,62 @@ jobs:
         package com.example.swfapp;
 
         import android.os.Bundle;
-        import android.widget.Toast;
+        import android.webkit.WebView;
+        import android.webkit.WebSettings;
+        import android.webkit.WebViewClient;
         import android.app.Activity;
+        import java.io.InputStream;
+        import java.io.ByteArrayOutputStream;
+        import java.io.IOException;
 
         public class MainActivity extends Activity {
             @Override
             protected void onCreate(Bundle savedInstanceState) {
                 super.onCreate(savedInstanceState);
-                Toast.makeText(this, "Application prête !", Toast.LENGTH_LONG).show();
+                
+                WebView myWebView = new WebView(this);
+                setContentView(myWebView);
+                
+                WebSettings webSettings = myWebView.getSettings();
+                webSettings.setJavaScriptEnabled(true);
+                webSettings.setAllowFileAccess(true);
+                webSettings.setDomStorageEnabled(true);
+                myWebView.setWebViewClient(new WebViewClient());
+                
+                // On lit le fichier SWF en mémoire
+                String base64Swf = "";
+                try {
+                    InputStream is = getAssets().open("harmonie.swf");
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                    byte[] buffer = new byte[1024];
+                    int len;
+                    while ((len = is.read(buffer)) != -1) {
+                        baos.write(buffer, 0, len);
+                    }
+                    base64Swf = android.util.Base64.encodeToString(baos.toByteArray(), android.util.Base64.NO_WRAP);
+                    is.close();
+                } catch (IOException e) {
+                    e.printStackTrace();
+                }
+                
+                // On crée un mini-serveur local caché pour Ruffle
+                String html = "<html><head><style>body{margin:0;padding:0;background-color:black;}</style>" +
+                              "<script src='https://unpkg.com/@ruffle-rs/ruffle'></script></head>" +
+                              "<body>" +
+                              "<script>" +
+                              "let swfData = Uint8Array.from(atob('" + base64Swf + "'), c => c.charCodeAt(0));" +
+                              "let blob = new Blob([swfData], {type: 'application/x-shockwave-flash'});" +
+                              "let url = URL.createObjectURL(blob);" +
+                              "let ruffle = window.RufflePlayer.newest();" +
+                              "let player = ruffle.createPlayer();" +
+                              "player.style.width = '100vw';" +
+                              "player.style.height = '100vh';" +
+                              "document.body.appendChild(player);" +
+                              "player.load(url);" +
+                              "</script>" +
+                              "</body></html>";
+                              
+                myWebView.loadDataWithBaseURL("https://unpkg.com/", html, "text/html", "UTF-8", null);
             }
         }
         EOF
