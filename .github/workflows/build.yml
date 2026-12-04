@@ -11,10 +11,63 @@ jobs:
       with:
         java-version: '17'
         distribution: 'temurin'
+        
+    - name: Generate Android Project
+      run: |
+        mkdir -p app/src/main/java/com/example/swfapp
+        mkdir -p app/src/main/assets
+        
+        # Création du fichier build.gradle principal
+        cat << 'EOF' > build.gradle
+        buildscript {
+            repositories {
+                google()
+                mavenCentral()
+            }
+            dependencies {
+                classpath 'com.android.tools.build:gradle:8.1.2'
+            }
+        }
+        allprojects {
+            repositories {
+                google()
+                mavenCentral()
+            }
+        }
+        EOF
+        
+        # Création du fichier build.gradle de l'app
+        cat << 'EOF' > app/build.gradle
+        plugins {
+            id 'com.android.application'
+        }
+        android {
+            namespace 'com.example.swfapp'
+            compileSdk 34
+            defaultConfig {
+                applicationId "com.example.swfapp"
+                minSdk 21
+                targetSdk 34
+                versionCode 1
+                versionName "1.0"
+            }
+        }
+        EOF
+        
+        # Création du settings.gradle
+        cat << 'EOF' > settings.gradle
+        include ':app'
+        EOF
+        
+    - name: Copy SWF files to assets
+      run: |
+        cp *.swf app/src/main/assets/ || true
+        
     - name: Build with Gradle
       run: |
-        gradle wrapper
+        gradle wrapper --gradle-version 8.1.2
         ./gradlew assembleDebug
+        
     - name: Upload APK
       uses: actions/upload-artifact@v4
       with:
