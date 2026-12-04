@@ -23,7 +23,7 @@ jobs:
         mkdir -p app/src/main/res/mipmap-xxhdpi
         mkdir -p app/src/main/res/mipmap-xxxhdpi
 
-        # Téléchargement d'une icône de clé de sol (taille 512x512, fond violet)
+        # Téléchargement d'une icône avec un fond violet
         curl -L "https://api.dicebear.com/7.x/initials/png?seed=G&backgroundColor=8a2be2&size=512" -o app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
         cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-xxhdpi/ic_launcher.png
         cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/mipmap-xhdpi/ic_launcher.png
@@ -77,9 +77,11 @@ jobs:
                 android:allowBackup="true"
                 android:label="Mon App Guitare"
                 android:icon="@mipmap/ic_launcher"
-                android:theme="@android:style/Theme.NoTitleBar">
+                android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
                 <activity
                     android:name=".MainActivity"
+                    android:screenOrientation="fullSensor"
+                    android:configChanges="orientation|screenSize|keyboardHidden"
                     android:exported="true">
                     <intent-filter>
                         <action android:name="android.intent.action.MAIN" />
@@ -99,6 +101,7 @@ jobs:
         import android.webkit.WebViewClient;
         import android.app.Activity;
         import android.util.Base64;
+        import android.view.View;
         import java.io.InputStream;
         import java.io.ByteArrayOutputStream;
         import java.io.IOException;
@@ -107,6 +110,15 @@ jobs:
             @Override
             protected void onCreate(Bundle savedInstanceState) {
                 super.onCreate(savedInstanceState);
+                
+                // Mode plein écran (masque la barre d'état et de navigation)
+                getWindow().getDecorView().setSystemUiVisibility(
+                        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
                 
                 WebView myWebView = new WebView(this);
                 setContentView(myWebView);
@@ -145,9 +157,9 @@ jobs:
                 } catch (IOException e) { }
                 
                 String html = "<html><head>" +
-                              "<meta name='viewport' content='width=device-width, initial-scale=1.0'>" +
+                              "<meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=no'>" +
                               "<style>" +
-                              "body { margin: 0; padding: 0; background: linear-gradient(to bottom, #8a2be2, #4b0082); height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: sans-serif; color: white; }" +
+                              "body { margin: 0; padding: 0; background: linear-gradient(to bottom, #8a2be2, #4b0082); height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: sans-serif; color: white; overflow: hidden; }" +
                               "h1 { font-size: 2em; margin-bottom: 30px; text-shadow: 2px 2px 4px #000; }" +
                               "button { background-color: #fff; color: #8a2be2; border: none; padding: 15px 40px; margin: 10px; font-size: 1.2em; border-radius: 30px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); cursor: pointer; font-weight: bold; }" +
                               "button:active { transform: scale(0.95); }" +
