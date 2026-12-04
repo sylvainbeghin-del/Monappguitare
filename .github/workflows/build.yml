@@ -1,48 +1,376 @@
-name: Build APK
+name: Build Harmonie APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
+      - name: Récupérer le projet
         uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install Capacitor
-        run: |
-          npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "Cycle des Quintes" "com.cycle.quintes" --web-dir .
-          npx cap add android
-          npx cap sync
-
-      - name: Setup Java
+      - name: Installer Java 17
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '17'
 
-      - name: Setup Android
+      - name: Installer Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
-      - name: Build APK
-        working-directory: android
+      - name: Installer Gradle
         run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          curl -sL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o gradle.zip
+          unzip -q gradle.zip -d /opt
+          echo "/opt/gradle-8.7/bin" >> $GITHUB_PATH
 
-      - name: Upload APK
+      - name: Créer le projet Android + interface
+        run: |
+          mkdir -p app/src/main/java/com/example/harmonie
+          mkdir -p app/src/main/assets
+          mkdir -p app/src/main/res/values
+
+          # settings.gradle
+          cat > settings.gradle << 'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "Harmonie"
+          include(":app")
+          EOF
+
+          # build.gradle (racine)
+          cat > build.gradle << 'EOF'
+          plugins {
+              id 'com.android.application' version '8.5.2' apply false
+          }
+          EOF
+
+          # gradle.properties
+          cat > gradle.properties << 'EOF'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          EOF
+
+          # app/build.gradle
+          cat > app/build.gradle << 'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.example.harmonie'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "com.example.harmonie"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF
+
+          # AndroidManifest.xml
+          cat > app/src/main/AndroidManifest.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:label="Harmonie"
+                  android:allowBackup="true"
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar"
+                  android:usesCleartextTraffic="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="landscape"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          # MainActivity.java
+          cat > app/src/main/java/com/example/harmonie/MainActivity.java << 'EOF'
+          package com.example.harmonie;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.view.View;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.webkit.WebChromeClient;
+
+          public class MainActivity extends Activity {
+              private WebView webView;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  getWindow().getDecorView().setSystemUiVisibility(
+                      View.SYSTEM_UI_FLAG_FULLSCREEN
+                      | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                      | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                  );
+
+                  webView = new WebView(this);
+                  setContentView(webView);
+
+                  WebSettings settings = webView.getSettings();
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  settings.setAllowFileAccess(true);
+                  settings.setMediaPlaybackRequiresUserGesture(false);
+
+                  webView.setWebViewClient(new WebViewClient());
+                  webView.setWebChromeClient(new WebChromeClient());
+                  webView.loadUrl("file:///android_asset/index.html");
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (webView != null && webView.canGoBack()) {
+                      webView.goBack();
+                  } else {
+                      super.onBackPressed();
+                  }
+              }
+          }
+          EOF
+
+      - name: Créer l'interface Harmonie
+        run: |
+          cat > app/src/main/assets/index.html << 'ENDOFFILE'
+          <!DOCTYPE html>
+          <html lang="fr">
+          <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+          <title>Harmonie</title>
+          <style>
+          *{box-sizing:border-box;margin:0;padding:0}
+          body{background:#1a1a2e;overflow:hidden;font-family:Arial,sans-serif;color:#eee}
+          #scene{width:1280px;height:720px;position:absolute;left:50%;top:50%;transform-origin:center center;background:linear-gradient(145deg,#2a1a3a,#1a2a3a)}
+          button{cursor:pointer;border:none;border-radius:8px;padding:8px 14px;font-weight:bold;background:#3a2a4a;color:#fff;transition:.15s}
+          button:active{transform:scale(.95)}
+          .selected{background:#e94560!important}
+          #header{position:absolute;top:20px;left:30px;right:30px;display:flex;justify-content:space-between}
+          #title{font-size:28px;font-weight:bold;color:#e94560}
+          #chord{font-size:32px;margin-top:10px;color:#fff}
+          #extensions{font-size:14px;color:#aaa;margin-top:4px}
+          #cycles{text-align:center}
+          #cycles h3{font-size:13px;color:#7a6a9a;margin-bottom:6px}
+          .cycle-row{display:flex;justify-content:center;gap:5px;margin-bottom:10px;flex-wrap:wrap}
+          .cycle-row button{min-width:48px;padding:7px}
+          #systems{display:flex;flex-direction:column;gap:8px}
+          #main{position:absolute;top:180px;left:40px;right:40px;height:200px;background:#16213e;border-radius:12px;overflow:hidden}
+          #keyboard{height:100%;display:flex;width:max-content}
+          .key{width:48px;height:100%;border-right:1px solid #0f3460;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 2px;font-size:12px}
+          .key.in{background:#1a1a2e}
+          .key.out{background:#0f1a2a}
+          .key.root{background:#e94560!important}
+          .key.chord{background:#0f3460}
+          .key strong{font-size:16px}
+          #labels{position:absolute;top:400px;left:40px;right:40px;display:flex;justify-content:space-around;font-size:14px;color:#aaa}
+          #arpeggio{position:absolute;top:450px;left:40px;background:#e94560;padding:12px 24px;font-size:16px}
+          #degrees{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);display:flex;gap:14px}
+          .degree{width:60px;height:60px;border-radius:50%;font-size:16px}
+          #signature{position:absolute;bottom:25px;right:30px;font-size:18px;color:#7a6a9a;text-align:right}
+          </style>
+          </head>
+          <body>
+          <div id="scene">
+            <div id="header">
+              <div>
+                <div id="title">HARMONIE</div>
+                <div id="chord">Cmaj7</div>
+                <div id="extensions">Intervalles : 0 · 4 · 7 · 11</div>
+              </div>
+              <div id="cycles">
+                <h3>CYCLE DES QUINTES</h3>
+                <div class="cycle-row" id="fifths"></div>
+                <h3>CYCLE DES QUARTES</h3>
+                <div class="cycle-row" id="fourths"></div>
+              </div>
+              <div id="systems">
+                <button id="btn-diatonic" onclick="setSystem('diatonique')">Diatonique</button>
+                <button id="btn-harmonic" onclick="setSystem('harmonique')">Mineur harmonique</button>
+                <button id="btn-melodic" onclick="setSystem('melodique')">Mineur mélodique</button>
+              </div>
+            </div>
+            <div id="main"><div id="keyboard"></div></div>
+            <div id="labels">
+              <span>Fondamentale</span><span>Tierce</span><span>Quinte</span><span>Septième</span><span>Octave</span>
+            </div>
+            <button id="arpeggio" onclick="playArpeggio()">♫ ARPÈGES</button>
+            <div id="degrees">
+              <button class="degree" onclick="setDegree(0)">I°</button>
+              <button class="degree" onclick="setDegree(1)">II°</button>
+              <button class="degree" onclick="setDegree(2)">III°</button>
+              <button class="degree" onclick="setDegree(3)">IV°</button>
+              <button class="degree" onclick="setDegree(4)">V°</button>
+              <button class="degree" onclick="setDegree(5)">VI°</button>
+              <button class="degree" onclick="setDegree(6)">VII°</button>
+            </div>
+            <div id="signature">SylVaIN©<br>BEghIN</div>
+          </div>
+          <script>
+          const notes = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+          const fifthsOrder = [0,7,2,9,4,11,6,1,8,3,10,5];
+          const scaleTypes = {
+            diatonique: [0,2,4,5,7,9,11],
+            harmonique: [0,2,3,5,7,8,11],
+            melodique:  [0,2,3,5,7,9,11]
+          };
+          let tonic=0, system='diatonique', degree=0, audio=null;
+
+          function noteName(n){ return notes[((n%12)+12)%12]; }
+
+          function buildCycles(){
+            const f=document.getElementById('fifths'), q=document.getElementById('fourths');
+            f.innerHTML=q.innerHTML='';
+            fifthsOrder.forEach(n=>{
+              const b=document.createElement('button'); b.textContent=noteName(n);
+              b.onclick=()=>{tonic=n;update()}; f.appendChild(b);
+            });
+            [...fifthsOrder].reverse().forEach(n=>{
+              const b=document.createElement('button'); b.textContent=noteName(n);
+              b.onclick=()=>{tonic=n;update()}; q.appendChild(b);
+            });
+          }
+
+          function chordIntervals(){
+            const scale=scaleTypes[system], root=scale[degree], res=[];
+            [0,2,4,6].forEach(s=>{
+              const idx=degree+s, oct=Math.floor(idx/7), si=idx%7;
+              res.push(scale[si]+oct*12-root);
+            });
+            return res;
+          }
+
+          function updateChord(){
+            const scale=scaleTypes[system], root=scale[degree];
+            const intervals=chordIntervals();
+            const rootName=noteName(tonic+root);
+            let quality='', seventh='';
+            if(intervals[1]===3 && intervals[2]===6) quality='dim';
+            else if(intervals[1]===3) quality='m';
+            if(intervals[3]===11) seventh='maj7';
+            else if(intervals[3]===10) seventh='7';
+            let symbol=rootName+quality+seventh;
+            if(quality==='dim') symbol=rootName+'m7b5';
+            document.getElementById('chord').textContent=symbol;
+            document.getElementById('extensions').textContent='Intervalles : '+intervals.join(' · ')+' demi-tons';
+          }
+
+          function updateKeyboard(){
+            const kb=document.getElementById('keyboard'); kb.innerHTML='';
+            const scale=scaleTypes[system], intervals=chordIntervals();
+            const root=(tonic+scale[degree])%12;
+            const chordNotes=intervals.map(v=>(root+v)%12);
+            for(let i=0;i<36;i++){
+              const note=(tonic+i)%12, rel=(note-tonic+12)%12;
+              const inside=scale.includes(rel), inChord=chordNotes.includes(note);
+              const key=document.createElement('div');
+              key.className='key '+(inside?'in':'out');
+              if(note===root) key.classList.add('root');
+              else if(inChord) key.classList.add('chord');
+              const di=scale.indexOf(rel);
+              const labels=['T','2','3','4','5','6','7'];
+              key.innerHTML='<span>'+(di>=0?labels[di]:'')+'</span><strong>'+noteName(note)+'</strong>';
+              key.onclick=()=>playNote(60+i);
+              kb.appendChild(key);
+            }
+          }
+
+          function updateButtons(){
+            document.querySelectorAll('.degree').forEach((b,i)=>b.classList.toggle('selected',i===degree));
+            document.getElementById('btn-diatonic').classList.toggle('selected',system==='diatonique');
+            document.getElementById('btn-harmonic').classList.toggle('selected',system==='harmonique');
+            document.getElementById('btn-melodic').classList.toggle('selected',system==='melodique');
+          }
+
+          function update(){ updateKeyboard(); updateChord(); updateButtons(); }
+          function setSystem(s){ system=s; update(); }
+          function setDegree(d){ degree=d; update(); }
+
+          function playNote(midi){
+            try{
+              if(!audio) audio=new (window.AudioContext||window.webkitAudioContext)();
+              if(audio.state==='suspended') audio.resume();
+              const osc=audio.createOscillator(), gain=audio.createGain();
+              osc.type='sine';
+              osc.frequency.value=440*Math.pow(2,(midi-69)/12);
+              gain.gain.setValueAtTime(0.15,audio.currentTime);
+              gain.gain.exponentialRampToValueAtTime(0.001,audio.currentTime+0.6);
+              osc.connect(gain); gain.connect(audio.destination);
+              osc.start(); osc.stop(audio.currentTime+0.6);
+            }catch(e){}
+          }
+
+          function playArpeggio(){
+            const scale=scaleTypes[system], root=tonic+scale[degree]+60;
+            chordIntervals().forEach((v,i)=>setTimeout(()=>playNote(root+v),i*320));
+          }
+
+          function resize(){
+            const s=document.getElementById('scene');
+            const f=Math.min(window.innerWidth/1280,window.innerHeight/720);
+            s.style.transform='translate(-50%,-50%) scale('+f+')';
+          }
+          window.addEventListener('resize',resize);
+          window.onload=()=>{buildCycles();resize();update();};
+          </script>
+          </body>
+          </html>
+          ENDOFFILE
+
+      - name: Compiler l'APK
+        run: |
+          gradle --no-daemon assembleDebug
+
+      - name: Publier l'APK
         uses: actions/upload-artifact@v4
         with:
-          name: Mon-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Harmonie-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
