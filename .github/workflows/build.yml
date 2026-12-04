@@ -60,6 +60,9 @@ jobs:
         
     - name: Build with Gradle
       run: |
+        if [ ! -f gradlew ]; then
+          gradle wrapper
+        fi
         chmod +x gradlew
         ./gradlew assembleDebug
         
