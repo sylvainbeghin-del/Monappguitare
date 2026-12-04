@@ -13,9 +13,6 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
         
-    - name: setup Android SDK
-      uses: android-actions/setup-android@v3
-      
     - name: Generate Android Project
       run: |
         mkdir -p app/src/main/java/com/example/swfapp
@@ -66,6 +63,8 @@ jobs:
         
     - name: Build with Gradle
       run: |
+        export ANDROID_HOME=/usr/local/lib/android/sdk
+        export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
         gradle wrapper
         chmod +x gradlew
         ./gradlew assembleDebug
