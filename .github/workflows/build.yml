@@ -1,4 +1,3 @@
-
 name: Build Harmonie APK
 
 on:
@@ -17,25 +16,29 @@ jobs:
       - name: Recuperer le projet
         uses: actions/checkout@v4
 
-      - name: Installer Java
+      - name: Installer Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Installer Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Installer les composants Android
+      - name: Installer Gradle 8.7
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          curl -L --fail --retry 3 https://services.gradle.org/distributions/gradle-8.7-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /opt
+          echo "/opt/gradle-8.7/bin" >> "$GITHUB_PATH"
 
-      - name: Generer le projet Android
+      - name: Creer le projet Android
         run: |
           mkdir -p app/src/main/java/com/example/harmonie
           mkdir -p app/src/main/assets
-          mkdir -p app/src/main/res/drawable
 
           cat > settings.gradle <<'EOF'
           pluginManagement {
@@ -144,10 +147,19 @@ jobs:
                   webView.setWebChromeClient(new WebChromeClient());
                   webView.loadUrl("file:///android_asset/index.html");
               }
+
+              @Override
+              public void onBackPressed() {
+                  if (webView != null && webView.canGoBack()) {
+                      webView.goBack();
+                  } else {
+                      super.onBackPressed();
+                  }
+              }
           }
           EOF
 
-      - name: Creer interface musicale
+      - name: Creer l'interface musicale
         run: |
           cat > app/src/main/assets/index.html <<'EOF'
           <!DOCTYPE html>
@@ -156,220 +168,179 @@ jobs:
           <meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
           <title>Harmonie</title>
-
           <style>
           * { box-sizing: border-box; }
-
           body {
-              margin: 0;
-              overflow: hidden;
-              background: #d6c2e8;
-              font-family: Arial, sans-serif;
-              color: #222;
+            margin: 0;
+            overflow: hidden;
+            background: #d6c2e8;
+            font-family: Arial, sans-serif;
+            color: #222;
           }
-
           #scene {
-              width: 1220px;
-              height: 640px;
-              position: absolute;
-              left: 50%;
-              top: 50%;
-              transform-origin: center center;
-              background: linear-gradient(135deg,#d6c2e8,#efc4df);
+            width: 1220px;
+            height: 640px;
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform-origin: center center;
+            background: linear-gradient(135deg,#d6c2e8,#efc4df);
           }
-
           button {
-              cursor: pointer;
-              border: 1px solid #66516f;
-              border-radius: 6px;
-              padding: 8px 12px;
-              font-weight: bold;
-              background: linear-gradient(#fff,#d7c8e5);
+            cursor: pointer;
+            border: 1px solid #66516f;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-weight: bold;
+            background: linear-gradient(#fff,#d7c8e5);
           }
-
           button:active { transform: scale(.96); }
-
+          .selected { background: #8e4ba8 !important; color: white; }
           #header {
-              position: absolute;
-              top: 15px;
-              left: 20px;
-              width: 1180px;
-              display: flex;
-              justify-content: space-between;
-              align-items: flex-start;
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            width: 1180px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
           }
-
           #title { font-size: 24px; font-weight: bold; }
-          #chord { font-size: 22px; color: #51276c; margin-top: 12px; }
-
-          #cycles {
-              text-align: center;
-              width: 600px;
-          }
-
-          #cycles h3 { margin: 0 0 8px; color: #354e9a; }
-
+          #chord { font-size: 25px; color: #51276c; margin-top: 12px; }
+          #extensions { margin-top: 5px; font-size: 14px; }
+          #cycles { text-align: center; width: 620px; }
+          #cycles h3 { margin: 0 0 7px; color: #354e9a; font-size: 15px; }
           .cycle-row {
-              display: flex;
-              justify-content: center;
-              gap: 5px;
-              margin: 5px;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin: 4px auto 10px;
           }
-
-          .cycle-row button { min-width: 42px; }
-
-          .selected {
-              background: #8e4ba8;
-              color: white;
-          }
-
-          #systems {
-              display: flex;
-              flex-direction: column;
-              gap: 8px;
-          }
-
+          .cycle-row button { min-width: 42px; padding: 6px; }
+          #systems { display: flex; flex-direction: column; gap: 8px; }
           #main {
-              position: absolute;
-              top: 175px;
-              left: 80px;
-              width: 1060px;
-              height: 190px;
-              background: #f3a5c7;
-              border: 2px solid #333;
-              overflow: hidden;
+            position: absolute;
+            top: 175px;
+            left: 80px;
+            width: 1060px;
+            height: 190px;
+            background: #f3a5c7;
+            border: 2px solid #333;
+            overflow: hidden;
           }
-
-          #keyboard {
-              height: 100%;
-              display: flex;
-              width: max-content;
-              transition: transform .25s;
-          }
-
+          #keyboard { height: 100%; display: flex; width: max-content; }
           .key {
-              width: 44px;
-              height: 100%;
-              border-right: 1px solid #555;
-              display: flex;
-              flex-direction: column;
-              align-items: center;
-              justify-content: space-between;
-              padding: 10px 1px;
-              font-size: 12px;
+            width: 44px;
+            height: 100%;
+            flex: 0 0 44px;
+            border-right: 1px solid #555;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 1px;
+            font-size: 12px;
           }
-
           .key.in { background: white; }
           .key.out { background: #a6cba8; }
           .key.root { outline: 4px solid #d6457b; outline-offset: -4px; }
           .key.chord { background: #f3b35d; }
           .key strong { font-size: 17px; }
-
           #labels {
-              position: absolute;
-              top: 375px;
-              left: 80px;
-              width: 1060px;
-              display: flex;
-              justify-content: space-around;
-              font-weight: bold;
+            position: absolute;
+            top: 375px;
+            left: 80px;
+            width: 1060px;
+            display: flex;
+            justify-content: space-around;
+            font-weight: bold;
           }
-
           #arpeggio {
-              position: absolute;
-              top: 420px;
-              left: 80px;
-              background: #f7a4c8;
+            position: absolute;
+            top: 420px;
+            left: 80px;
+            background: #f7a4c8;
           }
-
           #degrees {
-              position: absolute;
-              bottom: 30px;
-              left: 250px;
-              display: flex;
-              gap: 12px;
+            position: absolute;
+            bottom: 30px;
+            left: 250px;
+            display: flex;
+            gap: 12px;
           }
-
           .degree {
-              width: 65px;
-              height: 65px;
-              border-radius: 50%;
-              font-size: 18px;
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            font-size: 18px;
           }
-
-          .degree.selected { background: #8e4ba8; }
-
           #signature {
-              position: absolute;
-              bottom: 20px;
-              right: 25px;
-              font-size: 20px;
-              font-weight: bold;
-              color: purple;
-              text-align: right;
+            position: absolute;
+            bottom: 20px;
+            right: 25px;
+            font-size: 20px;
+            font-weight: bold;
+            color: purple;
+            text-align: right;
           }
           </style>
           </head>
-
           <body>
           <div id="scene">
-
-              <div id="header">
-                  <div>
-                      <div id="title">HARMONIE</div>
-                      <div>Infrastructure / Superstructure</div>
-                      <div id="chord">Cmaj7</div>
-                      <div id="extensions">9 · 11 · 13</div>
-                  </div>
-
-                  <div id="cycles">
-                      <h3>CYCLE DES QUINTES</h3>
-                      <div class="cycle-row" id="fifths"></div>
-                      <h3>CYCLE DES QUARTES</h3>
-                      <div class="cycle-row" id="fourths"></div>
-                  </div>
-
-                  <div id="systems">
-                      <button id="diatonic" onclick="setSystem('diatonique')">Diatonique</button>
-                      <button id="harmonic" onclick="setSystem('harmonique')">Harmonique</button>
-                      <button id="melodic" onclick="setSystem('melodique')">Mélodique</button>
-                  </div>
+            <div id="header">
+              <div>
+                <div id="title">HARMONIE</div>
+                <div>Infrastructure / Superstructure</div>
+                <div id="chord">Cmaj7</div>
+                <div id="extensions">Accord : 0 · 4 · 7 · 11</div>
               </div>
 
-              <div id="main">
-                  <div id="keyboard"></div>
+              <div id="cycles">
+                <h3>CYCLE DES QUINTES</h3>
+                <div class="cycle-row" id="fifths"></div>
+                <h3>CYCLE DES QUARTES</h3>
+                <div class="cycle-row" id="fourths"></div>
               </div>
 
-              <div id="labels">
-                  <span>Fondamentale</span>
-                  <span>Tierce</span>
-                  <span>Quinte</span>
-                  <span>Septième</span>
-                  <span>Octave</span>
+              <div id="systems">
+                <button id="diatonic" onclick="setSystem('diatonique')">Diatonique</button>
+                <button id="harmonic" onclick="setSystem('harmonique')">Mineur harmonique</button>
+                <button id="melodic" onclick="setSystem('melodique')">Mineur mélodique</button>
               </div>
+            </div>
 
-              <button id="arpeggio" onclick="playArpeggio()">♫ ARPÈGES</button>
+            <div id="main"><div id="keyboard"></div></div>
 
-              <div id="degrees">
-                  <button class="degree" onclick="setDegree(0)">I°</button>
-                  <button class="degree" onclick="setDegree(1)">II°</button>
-                  <button class="degree" onclick="setDegree(2)">III°</button>
-                  <button class="degree" onclick="setDegree(3)">IV°</button>
-                  <button class="degree" onclick="setDegree(4)">V°</button>
-                  <button class="degree" onclick="setDegree(5)">VI°</button>
-                  <button class="degree" onclick="setDegree(6)">VII°</button>
-              </div>
+            <div id="labels">
+              <span>Fondamentale</span><span>Tierce</span>
+              <span>Quinte</span><span>Septième</span><span>Octave</span>
+            </div>
 
-              <div id="signature">SylVaIN©<br>BEghIN</div>
+            <button id="arpeggio" onclick="playArpeggio()">♫ ARPÈGES</button>
+
+            <div id="degrees">
+              <button class="degree" onclick="setDegree(0)">I°</button>
+              <button class="degree" onclick="setDegree(1)">II°</button>
+              <button class="degree" onclick="setDegree(2)">III°</button>
+              <button class="degree" onclick="setDegree(3)">IV°</button>
+              <button class="degree" onclick="setDegree(4)">V°</button>
+              <button class="degree" onclick="setDegree(5)">VI°</button>
+              <button class="degree" onclick="setDegree(6)">VII°</button>
+            </div>
+
+            <div id="signature">SylVaIN©<br>BEghIN</div>
           </div>
 
           <script>
           const notes = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
           const fifths = [0,7,2,9,4,11,6,1,8,3,10,5];
+
+          // Gamme majeure, mineure harmonique et mineure mélodique ascendante.
           const scaleTypes = {
-              diatonique: [0,2,4,5,7,9,11],
-              harmonique: [0,2,3,5,7,8,11],
-              melodique: [0,2,3,5,7,9,11]
+            diatonique: [0,2,4,5,7,9,11],
+            harmonique: [0,2,3,5,7,8,11],
+            melodique: [0,2,3,5,7,9,11]
           };
 
           let tonic = 0;
@@ -378,212 +349,220 @@ jobs:
           let audio = null;
 
           function noteName(n) {
-              return notes[(n + 120) % 12];
-          }
-
-          function buildCycles() {
-              const fifthsBox = document.getElementById('fifths');
-              const fourthsBox = document.getElementById('fourths');
-
-              fifthsBox.innerHTML = '';
-              fourthsBox.innerHTML = '';
-
-              fifths.forEach(n => {
-                  const b = document.createElement('button');
-                  b.textContent = noteName(n);
-                  b.onclick = () => selectTonic(n);
-                  fifthsBox.appendChild(b);
-              });
-
-              [...fifths].reverse().forEach(n => {
-                  const b = document.createElement('button');
-                  b.textContent = noteName(n);
-                  b.onclick = () => selectTonic(n);
-                  fourthsBox.appendChild(b);
-              });
-          }
-
-          function selectTonic(n) {
-              tonic = n;
-              update();
+            return notes[((n % 12) + 12) % 12];
           }
 
           function getScale() {
-              return scaleTypes[system];
+            return scaleTypes[system];
           }
 
-          function chordIntervals() {
-              const scale = getScale();
-              const third = scale[(degree + 2) % 7] + (degree + 2 >= 7 ? 12 : 0);
-              const fifth = scale[(degree + 4) % 7] + (degree + 4 >= 7 ? 12 : 0);
-              const seventh = scale[(degree + 6) % 7] + (degree + 6 >= 7 ? 12 : 0);
+          function buildCycles() {
+            const fifthsBox = document.getElementById('fifths');
+            const fourthsBox = document.getElementById('fourths');
+            fifthsBox.innerHTML = '';
+            fourthsBox.innerHTML = '';
 
-              return [
-                  0,
-                  third - scale[degree],
-                  fifth - scale[degree],
-                  seventh - scale[degree]
-              ];
+            fifths.forEach(n => {
+              const b = document.createElement('button');
+              b.textContent = noteName(n);
+              b.onclick = () => selectTonic(n);
+              fifthsBox.appendChild(b);
+            });
+
+            [...fifths].reverse().forEach(n => {
+              const b = document.createElement('button');
+              b.textContent = noteName(n);
+              b.onclick = () => selectTonic(n);
+              fourthsBox.appendChild(b);
+            });
+          }
+
+          function selectTonic(n) {
+            tonic = n;
+            update();
+          }
+
+          // Construit les notes de l'accord en empilant les tierces
+          // à partir du degré choisi, avec gestion des octaves.
+          function chordIntervals() {
+            const scale = getScale();
+            const root = scale[degree];
+            const result = [];
+
+            [0, 2, 4, 6].forEach(step => {
+              const index = degree + step;
+              const octave = Math.floor(index / 7);
+              const scaleIndex = index % 7;
+              result.push(scale[scaleIndex] + octave * 12 - root);
+            });
+
+            return result;
+          }
+
+          function chordQuality(intervals) {
+            const third = intervals[1];
+            const fifth = intervals[2];
+
+            if (third === 3 && fifth === 6) return 'dim';
+            if (third === 3 && fifth === 7) return 'm';
+            if (third === 4 && fifth === 8) return '+';
+            if (third === 4 && fifth === 7) return '';
+            return '?';
+          }
+
+          function chordSeventh(intervals) {
+            const seventh = intervals[3];
+            if (seventh === 11) return 'maj7';
+            if (seventh === 10) return '7';
+            if (seventh === 9) return '6';
+            return '7';
           }
 
           function updateChord() {
-              const scale = getScale();
-              const root = scale[degree];
-              const intervals = chordIntervals();
-              const rootName = noteName(tonic + root);
+            const scale = getScale();
+            const root = scale[degree];
+            const intervals = chordIntervals();
+            const rootName = noteName(tonic + root);
+            const quality = chordQuality(intervals);
+            const seventh = chordSeventh(intervals);
 
-              const quality = intervals[1] === 4 ? 'maj' :
-                              intervals[1] === 3 ? 'min' : 'dim';
+            let symbol = rootName + quality + seventh;
+            if (quality === 'dim') symbol = rootName + 'm7b5';
 
-              const seventhName = intervals[3] === 11 ? 'maj7' :
-                                  intervals[3] === 10 ? '7' :
-                                  intervals[3] === 9 ? '6' : '7';
-
-              document.getElementById('chord').textContent =
-                  rootName + quality + seventhName;
-
-              document.getElementById('extensions').textContent =
-                  'Accord : ' + intervals.join(' · ') + ' demi-tons';
+            document.getElementById('chord').textContent = symbol;
+            document.getElementById('extensions').textContent =
+              'Intervalles : ' + intervals.join(' · ') + ' demi-tons';
           }
 
           function updateKeyboard() {
-              const keyboard = document.getElementById('keyboard');
-              keyboard.innerHTML = '';
+            const keyboard = document.getElementById('keyboard');
+            keyboard.innerHTML = '';
 
-              const scale = getScale();
-              const root = scale[degree];
-              const chord = chordIntervals().map(v => (root + v) % 12);
+            const scale = getScale();
+            const intervals = chordIntervals();
+            const root = (tonic + scale[degree]) % 12;
+            const chordNotes = intervals.map(v => (root + v) % 12);
 
-              for (let i = 0; i < 36; i++) {
-                  const relative = i % 12;
-                  const note = (tonic + i) % 12;
-                  const inside = scale.includes(relative);
-                  const inChord = chord.includes(relative);
+            for (let i = 0; i < 36; i++) {
+              const note = (tonic + i) % 12;
+              const relative = (note - tonic + 12) % 12;
+              const inside = scale.includes(relative);
+              const inChord = chordNotes.includes(note);
 
-                  const key = document.createElement('div');
-                  key.className = 'key ' + (inside ? 'in' : 'out');
+              const key = document.createElement('div');
+              key.className = 'key ' + (inside ? 'in' : 'out');
 
-                  if (relative === root) key.classList.add('root');
-                  else if (inChord) key.classList.add('chord');
+              if (note === root) key.classList.add('root');
+              else if (inChord) key.classList.add('chord');
 
-                  const degreeIndex = scale.indexOf(relative);
-                  const interval = degreeIndex >= 0 ?
-                      ['T','2','3','4','5','6','7'][degreeIndex] : '';
+              const degreeIndex = scale.indexOf(relative);
+              const labels = ['T','2','3','4','5','6','7'];
+              const intervalLabel = degreeIndex >= 0 ? labels[degreeIndex] : '';
 
-                  key.innerHTML =
-                      '<span>' + interval + '</span>' +
-                      '<strong>' + noteName(note) + '</strong>' +
-                      '<small>' + (note % 2 ? '♯' : '') + '</small>';
+              key.innerHTML =
+                '<span>' + intervalLabel + '</span>' +
+                '<strong>' + noteName(note) + '</strong>' +
+                '<small>' + (note % 2 ? '♯' : '') + '</small>';
 
-                  key.onclick = () => playNote(note + 48);
-                  keyboard.appendChild(key);
-              }
-
-              const position = (tonic % 12) * 44;
-              keyboard.style.transform = 'translateX(' + (-position) + 'px)';
+              key.onclick = () => playNote(60 + i);
+              keyboard.appendChild(key);
+            }
           }
 
           function updateButtons() {
-              document.querySelectorAll('.degree').forEach((b,i) => {
-                  b.classList.toggle('selected', i === degree);
-              });
+            document.querySelectorAll('.degree').forEach((b, i) => {
+              b.classList.toggle('selected', i === degree);
+            });
 
-              ['diatonic','harmonic','melodic'].forEach(id => {
-                  document.getElementById(id).classList.toggle(
-                      'selected',
-                      id === ({
-                          diatonique:'diatonic',
-                          harmonique:'harmonic',
-                          melodique:'melodic'
-                      })[system]
-                  );
-              });
+            const ids = {
+              diatonique: 'diatonic',
+              harmonique: 'harmonic',
+              melodique: 'melodic'
+            };
+
+            Object.keys(ids).forEach(s => {
+              document.getElementById(ids[s]).classList.toggle(
+                'selected', s === system
+              );
+            });
           }
 
           function update() {
-              updateKeyboard();
-              updateChord();
-              updateButtons();
+            updateKeyboard();
+            updateChord();
+            updateButtons();
           }
 
           function setSystem(s) {
-              system = s;
-              update();
+            system = s;
+            update();
           }
 
           function setDegree(d) {
-              degree = d;
-              update();
+            degree = d;
+            update();
           }
 
           function playNote(midi) {
-              try {
-                  const AudioContext = window.AudioContext || window.webkitAudioContext;
-                  if (!audio) audio = new AudioContext();
+            try {
+              const AudioContext = window.AudioContext || window.webkitAudioContext;
+              if (!audio) audio = new AudioContext();
+              if (audio.state === 'suspended') audio.resume();
 
-                  if (audio.state === 'suspended') audio.resume();
+              const oscillator = audio.createOscillator();
+              const gain = audio.createGain();
 
-                  const oscillator = audio.createOscillator();
-                  const gain = audio.createGain();
+              oscillator.type = 'sine';
+              oscillator.frequency.value =
+                440 * Math.pow(2, (midi - 69) / 12);
 
-                  oscillator.type = 'sine';
-                  oscillator.frequency.value =
-                      440 * Math.pow(2, (midi - 69) / 12);
+              gain.gain.setValueAtTime(0.16, audio.currentTime);
+              gain.gain.exponentialRampToValueAtTime(
+                0.001, audio.currentTime + 0.7
+              );
 
-                  gain.gain.setValueAtTime(0.18, audio.currentTime);
-                  gain.gain.exponentialRampToValueAtTime(
-                      0.001, audio.currentTime + 0.8
-                  );
-
-                  oscillator.connect(gain);
-                  gain.connect(audio.destination);
-                  oscillator.start();
-                  oscillator.stop(audio.currentTime + 0.8);
-              } catch(e) {
-                  console.log(e);
-              }
+              oscillator.connect(gain);
+              gain.connect(audio.destination);
+              oscillator.start();
+              oscillator.stop(audio.currentTime + 0.7);
+            } catch (e) {
+              console.log(e);
+            }
           }
 
           function playArpeggio() {
-              const scale = getScale();
-              const intervals = chordIntervals();
-              const root = scale[degree] + tonic + 48;
+            const scale = getScale();
+            const root = tonic + scale[degree] + 60;
+            const intervals = chordIntervals();
 
-              intervals.forEach((v,i) => {
-                  setTimeout(() => playNote(root + v), i * 350);
-              });
+            intervals.forEach((v, i) => {
+              setTimeout(() => playNote(root + v), i * 350);
+            });
           }
 
           function resizeScene() {
-              const scene = document.getElementById('scene');
-              const scale = Math.min(
-                  window.innerWidth / 1220,
-                  window.innerHeight / 640
-              );
-
-              scene.style.transform =
-                  'translate(-50%,-50%) scale(' + scale + ')';
+            const scene = document.getElementById('scene');
+            const factor = Math.min(
+              window.innerWidth / 1220,
+              window.innerHeight / 640
+            );
+            scene.style.transform =
+              'translate(-50%,-50%) scale(' + factor + ')';
           }
 
           window.addEventListener('resize', resizeScene);
-
           window.onload = () => {
-              buildCycles();
-              resizeScene();
-              update();
+            buildCycles();
+            resizeScene();
+            update();
           };
           </script>
           </body>
           </html>
           EOF
 
-      - name: Installer Gradle
-        run: |
-          gradle wrapper --gradle-version 8.7
-          chmod +x gradlew
-
       - name: Compiler APK
-        run: ./gradlew assembleDebug
+        run: gradle --no-daemon --stacktrace assembleDebug
 
       - name: Publier APK
         uses: actions/upload-artifact@v4
