@@ -6,7 +6,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     container:
-      image: mobiledevops/android-sdk-image:latest
+      image: thyrlian/android-sdk:latest
     steps:
     - uses: actions/checkout@v3
     
@@ -60,9 +60,7 @@ jobs:
         
     - name: Build with Gradle
       run: |
-        if [ ! -f gradlew ]; then
-          gradle wrapper
-        fi
+        gradle wrapper
         chmod +x gradlew
         ./gradlew assembleDebug
         
