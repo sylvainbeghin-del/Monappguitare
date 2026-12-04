@@ -1,3 +1,4 @@
+
 name: Build APK
 on: [push, workflow_dispatch]
 
@@ -65,8 +66,8 @@ jobs:
       run: |
         export ANDROID_HOME=/usr/local/lib/android/sdk
         export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
-        chmod +x gradlew
-        ./gradlew assembleDebug
+        gradle wrapper --gradle-version 8.1.2
+        gradle assembleDebug --no-daemon
         
     - name: Upload APK
       uses: actions/upload-artifact@v4
