@@ -80,7 +80,6 @@ jobs:
         package com.example.swfapp;
 
         import android.os.Bundle;
-        import android.os.Environment;
         import android.widget.Toast;
         import android.app.Activity;
         import java.io.InputStream;
@@ -94,8 +93,9 @@ jobs:
             protected void onCreate(Bundle savedInstanceState) {
                 super.onCreate(savedInstanceState);
                 
-                File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-                File swfFile = new File(downloadsDir, "harmonie.swf");
+                // Utilisation du dossier privé de l'application (aucune permission requise)
+                File destDir = getExternalFilesDir(null); 
+                File swfFile = new File(destDir, "harmonie.swf");
                 
                 try {
                     InputStream is = getAssets().open("harmonie.swf");
@@ -109,9 +109,9 @@ jobs:
                     os.close();
                     is.close();
                     
-                    Toast.makeText(this, "Fichier copié dans Téléchargements !", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Copié ici : " + swfFile.getAbsolutePath(), Toast.LENGTH_LONG).show();
                 } catch (IOException e) {
-                    Toast.makeText(this, "Erreur de copie", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Erreur: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 }
                 
                 finish();
