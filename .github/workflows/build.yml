@@ -184,6 +184,7 @@ jobs:
                               "</div>" +
                               "<div id='player-container'></div>" +
                               "<script>" +
+                              "window.RufflePlayer.config = { autoplay: 'on', unmuteOverlay: 'hidden', splashScreen: false };" +
                               "let currentPlayer = null;" +
                               "function play(b64) {" +
                               "  document.getElementById('menu').style.display = 'none';" +
