@@ -102,13 +102,30 @@ jobs:
                 webSettings.setJavaScriptEnabled(true);
                 webSettings.setAllowFileAccess(true);
                 webSettings.setAllowContentAccess(true);
-                webSettings.setDomStorageEnabled(true); // Nécessaire pour Ruffle
+                webSettings.setDomStorageEnabled(true);
                 myWebView.setWebViewClient(new WebViewClient());
                 
-                // Chargement de Ruffle (lecteur Flash) depuis internet + le SWF local
+                // On injecte le fichier SWF directement dans la page pour contourner le blocage du protocole file://
                 String html = "<html><head><style>body{margin:0;padding:0;background-color:black;}</style>" +
                               "<script src='https://unpkg.com/@ruffle-rs/ruffle'></script></head>" +
-                              "<body><embed src='file:///android_asset/harmonie.swf' width='100%' height='100%' type='application/x-shockwave-flash'></body></html>";
+                              "<body>" +
+                              "<script>" +
+                              "fetch('file:///android_asset/harmonie.swf')" +
+                              ".then(response => response.arrayBuffer())" +
+                              ".then(buffer => {" +
+                              "  let binary = '';" +
+                              "  let bytes = new Uint8Array(buffer);" +
+                              "  for (let i = 0; i < bytes.byteLength; i++) { binary += String.fromCharCode(bytes[i]); }" +
+                              "  let base64 = window.btoa(binary);" +
+                              "  let ruffle = window.RufflePlayer.newest();" +
+                              "  let player = ruffle.createPlayer();" +
+                              "  player.style.width = '100vw';" +
+                              "  player.style.height = '100vh';" +
+                              "  document.body.appendChild(player);" +
+                              "  player.load({ data: base64 });" +
+                              "});" +
+                              "</script>" +
+                              "</body></html>";
                               
                 myWebView.loadDataWithBaseURL("https://unpkg.com/", html, "text/html", "UTF-8", null);
             }
