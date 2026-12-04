@@ -1,3 +1,4 @@
+
 name: Build APK
 on: [push, workflow_dispatch]
 
@@ -56,6 +57,9 @@ jobs:
         cat << 'EOF' > settings.gradle
         include ':app'
         EOF
+        
+        # Correction du thème dans le AndroidManifest.xml
+        sed -i 's/android:theme="@style\/Theme.AppCompat.Light.NoActionBar"/android:theme="@android:style\/Theme.NoTitleBar"/g' app/src/main/AndroidManifest.xml || true
         
     - name: Copy SWF files to assets
       run: |
