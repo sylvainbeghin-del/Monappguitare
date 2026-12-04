@@ -13,6 +13,9 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
         
+    - name: Install ImageMagick
+      run: sudo apt-get update && sudo apt-get install -y imagemagick
+
     - name: Generate Android Project
       run: |
         mkdir -p app/src/main/java/com/example/swfapp
@@ -27,7 +30,6 @@ jobs:
         curl -L "https://upload.wikimedia.org/wikipedia/commons/8/85/Acoustic_guitar_icon.svg" -o guitare.svg
         
         # Création d'un fond mauve arrondi et ajout de la guitare blanche au centre
-        # On utilise ImageMagick pour dessiner le fond, redimensionner la guitare et les fusionner
         convert -size 512x512 xc:"#B565A7" -fill white -draw "roundrectangle 20,20 492,492 100,100" fond.png
         convert guitare.svg -resize 300x300 -transparent white guitare.png
         convert fond.png guitare.png -gravity center -composite app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
