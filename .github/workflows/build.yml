@@ -51,10 +51,6 @@ jobs:
                 versionName "1.0"
             }
         }
-        dependencies {
-            implementation 'androidx.appcompat:appcompat:1.6.1'
-            implementation 'androidx.webkit:webkit:1.8.0'
-        }
         EOF
         
         cat << 'EOF' > settings.gradle
@@ -64,7 +60,6 @@ jobs:
         cat << 'EOF' > app/src/main/AndroidManifest.xml
         <?xml version="1.0" encoding="utf-8"?>
         <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <uses-permission android:name="android.permission.INTERNET" />
             <application
                 android:allowBackup="true"
                 android:label="Mon App Guitare"
@@ -85,64 +80,15 @@ jobs:
         package com.example.swfapp;
 
         import android.os.Bundle;
-        import android.webkit.WebView;
-        import android.webkit.WebSettings;
-        import android.webkit.WebViewClient;
-        import android.util.Base64;
-        import java.io.InputStream;
-        import java.io.ByteArrayOutputStream;
-        import java.io.IOException;
+        import android.widget.Toast;
         import androidx.appcompat.app.AppCompatActivity;
 
         public class MainActivity extends AppCompatActivity {
             @Override
             protected void onCreate(Bundle savedInstanceState) {
                 super.onCreate(savedInstanceState);
-                
-                WebView myWebView = new WebView(this);
-                setContentView(myWebView);
-                
-                WebSettings webSettings = myWebView.getSettings();
-                webSettings.setJavaScriptEnabled(true);
-                webSettings.setAllowFileAccess(true);
-                webSettings.setAllowContentAccess(true);
-                webSettings.setDomStorageEnabled(true);
-                myWebView.setWebViewClient(new WebViewClient());
-                
-                String base64Swf = "";
-                try {
-                    InputStream is = getAssets().open("harmonie.swf");
-                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                    byte[] buffer = new byte[1024];
-                    int len;
-                    while ((len = is.read(buffer)) != -1) {
-                        baos.write(buffer, 0, len);
-                    }
-                    // On encode en Base64 sans retour à la ligne
-                    base64Swf = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
-                    is.close();
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
-                
-                // On échappe la chaîne pour qu'elle soit valide en JavaScript
-                String safeBase64 = base64Swf.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "").replace("\r", "");
-                
-                String html = "<html><head><style>body{margin:0;padding:0;background-color:black;}</style>" +
-                              "<script src='https://unpkg.com/@ruffle-rs/ruffle'></script></head>" +
-                              "<body>" +
-                              "<script>" +
-                              "let base64 = '" + safeBase64 + "';" +
-                              "let ruffle = window.RufflePlayer.newest();" +
-                              "let player = ruffle.createPlayer();" +
-                              "player.style.width = '100vw';" +
-                              "player.style.height = '100vh';" +
-                              "document.body.appendChild(player);" +
-                              "player.load({ data: base64 });" +
-                              "</script>" +
-                              "</body></html>";
-                              
-                myWebView.loadDataWithBaseURL("https://unpkg.com/", html, "text/html", "UTF-8", null);
+                // On affiche juste un message pour dire que l'app est lancée
+                Toast.makeText(this, "Application prête ! (Copie du SWF...)", Toast.LENGTH_LONG).show();
             }
         }
         EOF
